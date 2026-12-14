@@ -10,6 +10,7 @@
  * window.__wearablesWebappChecks.run().
  * Inputs (sha256 of each file):
  *   470ba8398c8c152d public/entry.ts
+ *   936443c3dda12be3 scripts/build-public-checks.mjs
  *   a03d9b39032e0875 src/page/audioProbe.ts
  *   666a25d94973bf30 src/page/audioProbeMain.js
  *   6fd15fa6800ee8a2 src/page/orientationProbe.ts
