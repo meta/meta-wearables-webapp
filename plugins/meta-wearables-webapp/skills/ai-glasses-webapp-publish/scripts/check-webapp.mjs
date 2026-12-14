@@ -30,6 +30,8 @@ const staticOnly = process.argv.includes('--static-only');
 const artifactsDirectory = resolve(artifactsArg ?? join(appDirectory, '.wearables-test'));
 const failures = [];
 const warnings = [];
+const sharedChecksPath = join(scriptDirectory, 'webapp-checks.generated.js');
+let sharedChecks = null;
 let sharp;
 let chromium;
 let firefox;
@@ -264,6 +266,7 @@ async function runBrowserChecks() {
         if (/^https?:/.test(request.url())) requests.add(request.url().replace(/[?#].*$/, ''));
       });
       await page.addInitScript(sensorMocks);
+      const sharedChecksScript = await installSharedChecks(page);
       await page.goto(url, {waitUntil: 'load', timeout: 30000});
       await page.waitForTimeout(500);
 
@@ -326,6 +329,7 @@ async function runBrowserChecks() {
         };
       });
 
+      if (sharedChecksScript) sharedChecks = await readSharedChecks(page, sharedChecksScript);
       if (runtime.width !== 600 || runtime.height !== 600) fail(`Browser viewport resolved to ${runtime.width}x${runtime.height}`);
       if (config.ui === 'meta-ray-ban-display-ui-toolkit') {
         if (Math.abs(runtime.mountWidth - runtime.width) > 1
@@ -508,6 +512,36 @@ async function loadBrowserDependencies() {
   }
 }
 
+// Installs the shared glasses checks' probes before the app loads; returns the script, or null without one.
+async function installSharedChecks(page) {
+  if (!existsSync(sharedChecksPath)) {
+    warnings.push(`The shared glasses checks are missing from this skill (${sharedChecksPath}); reinstall the plugin`);
+    return null;
+  }
+  const script = readFileSync(sharedChecksPath, 'utf8');
+  await page.addInitScript({content: script});
+  return script;
+}
+
+// The shared glasses checks report and do not enforce: a failing rule adds a warning, never a failure. The script is
+// evaluated again here so the run() it calls is its own, not one the app replaced.
+async function readSharedChecks(page, script) {
+  let rules;
+  try {
+    rules = await page.evaluate(`${script}\n;globalThis.__wearablesWebappChecks.run()`);
+  } catch (error) {
+    warnings.push(`The shared glasses checks could not run: ${error.message}`);
+    return null;
+  }
+  if (!Array.isArray(rules)) {
+    warnings.push('The shared glasses checks did not load in the page');
+    return null;
+  }
+  const failed = rules.filter(rule => rule.blocking && !rule.pass);
+  for (const rule of failed) warnings.push(`Shared check ${rule.id} failed (reported, not enforced): ${rule.detail}`);
+  return {enforced: false, failed: failed.map(rule => rule.id), rules};
+}
+
 async function exerciseFocus(page, count) {
   const selector = 'button:not([disabled]),a[href],input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])';
   if (!count) return {focused: false, directionalMove: false, enterActivated: false, enterActivationCount: null, focusRestored: false};
@@ -579,8 +613,9 @@ function sensorMocks() {
   const permission = async () => 'granted';
   if (!globalThis.DeviceMotionEvent) globalThis.DeviceMotionEvent = class DeviceMotionEvent extends Event {};
   if (!globalThis.DeviceOrientationEvent) globalThis.DeviceOrientationEvent = class DeviceOrientationEvent extends Event {};
-  try { Object.defineProperty(globalThis.DeviceMotionEvent, 'requestPermission', {value: permission, configurable: true}); } catch {}
-  try { Object.defineProperty(globalThis.DeviceOrientationEvent, 'requestPermission', {value: permission, configurable: true}); } catch {}
+  // Writable, so the shared checks' sensors probe can wrap it and see a request made before user interaction.
+  try { Object.defineProperty(globalThis.DeviceMotionEvent, 'requestPermission', {value: permission, configurable: true, writable: true}); } catch {}
+  try { Object.defineProperty(globalThis.DeviceOrientationEvent, 'requestPermission', {value: permission, configurable: true, writable: true}); } catch {}
   let watchId = 0;
   const watches = new Map();
   const geolocation = {
@@ -755,6 +790,7 @@ function finish(browserResult = null, bundleBytes = null) {
     passed: failures.length === 0,
     bundleGzipBytes: bundleBytes,
     browser: browserResult,
+    sharedChecks,
     warnings,
     failures,
   };
