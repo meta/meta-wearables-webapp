@@ -13,14 +13,14 @@
  *   936443c3dda12be3 scripts/build-public-checks.mjs
  *   a03d9b39032e0875 src/page/audioProbe.ts
  *   666a25d94973bf30 src/page/audioProbeMain.js
- *   61d42a9c4753c87e src/page/backNavigation.ts
- *   256a3ad16e144cd9 src/page/dpadInteraction.ts
+ *   13a5c527009f2c0c src/page/backNavigation.ts
+ *   9726667c7d07e906 src/page/dpadInteraction.ts
  *   6fd15fa6800ee8a2 src/page/orientationProbe.ts
  *   237824ecad9ad120 src/page/orientationProbeMain.js
  *   54c7df39c885d5d1 src/page/qaChecks.ts
  *   ecbce402633360b7 src/page/screenState.ts
- *   b845ed7a4f23059b src/page/types.ts
- * Body sha256 (everything after this comment): e45bf53d177b75ee
+ *   6cb5b0eb38a67d66 src/page/types.ts
+ * Body sha256 (everything after this comment): 2e125b3e548642fe
  */
 "use strict";
 (() => {
@@ -292,14 +292,14 @@
       detail,
       ...pass ? {} : { fixGuidance: fix }
     });
+    const unjudged = (detail) => ({ ...result2(true, detail), unjudged: true });
     if (origin(first.url) !== origin(second.url)) {
       return result2(false, "moving to the new screen left the app for another origin, so Back on the glasses would not return to the previous screen");
     }
     const type = screenChangeType(first, second);
     if (type === null) {
       const counted = first.sameOriginBack !== null && second.sameOriginBack !== null;
-      return result2(
-        true,
+      return unjudged(
         counted ? "cannot judge: the browser reported no Navigation API entry ids, so a replaceState() between the screens could not be told from a DOM swap" : "cannot judge: the Navigation API was missing or listed no current entry, so the history entries around the screen change could not be read"
       );
     }
@@ -316,7 +316,7 @@
     const leftApp = afterBack === null || origin(afterBack.url) !== origin(second.url);
     if (type === "traverse") {
       if ((second.sameOriginBack ?? 0) > 0 && leftApp) return result2(false, "Back from the second screen left the app");
-      return result2(true, "not judged: the screen change went back in history (eg. an in-app back button), so Back from it is the app's earlier history");
+      return unjudged("not judged: the screen change went back in history (eg. an in-app back button), so Back from it is the app's earlier history");
     }
     if (type === "none") {
       const where = (first.sameOriginBack ?? 0) > 0 ? "would go to an older screen and skip the previous screen" : "would open the system menu";
@@ -473,13 +473,14 @@
   });
   function checkArrowFocus({ targetCount, moved, lost = false }) {
     const pass = !lost && (targetCount <= 1 || moved);
-    return result(
+    const verdict = result(
       "dpad-arrows-move-focus",
       "Arrow keys move focus",
       pass,
       lost ? "an arrow key navigated the page away, so the exercise could not check focus movement" : targetCount <= 1 ? `${targetCount} visible focus target${targetCount === 1 ? "" : "s"}, so there is nowhere to move` : moved ? `focus moved between the ${targetCount} visible targets` : "Arrow keys did not move focus between visible targets",
       "Move focus between the focusable controls on ArrowUp, ArrowDown, ArrowLeft and ArrowRight (or let the browser do it with a focus-navigation library), and do not swallow the arrow keys without moving focus."
     );
+    return !lost && targetCount <= 1 ? { ...verdict, unjudged: true } : verdict;
   }
   function checkEnterActivation({ activations, lost = false }) {
     const pass = !lost && activations === 1;
