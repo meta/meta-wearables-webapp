@@ -438,8 +438,8 @@ It prints a JSON summary (`passed`, `bundleGzipBytes`, `browser`, `sharedChecks`
   with no document overflow.
 - There is at least one visible focus target. Every focus target has an accessible name and is not
   clipped.
-- Arrow keys move focus, Enter activates a focused button exactly once, and focus stays set after
-  Escape.
+- Arrow keys move focus, Enter activates a focused button exactly once, and once the screen settles
+  after that activation, a D-pad press lands focus on an element (not `<body>`).
 - Every `<img>` has `alt`.
 - No console or page errors.
 - Fast-host smoke ceilings: local load under 3000 ms, heap under 128 MB (after the interaction

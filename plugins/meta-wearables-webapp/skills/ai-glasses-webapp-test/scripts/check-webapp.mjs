@@ -368,7 +368,7 @@ async function runBrowserChecks() {
           ? 'No visible button is available for the Enter activation check'
           : `Enter activated the selected button ${focusResult.enterActivationCount ?? 'an unknown number of'} times; expected exactly once`);
       }
-      if (!focusResult.focusRestored) fail('Escape left focus unset after activation');
+      if (!focusResult.focusRestored) fail('A D-pad press after Enter left focus unset');
       const heapAfterScenario = await page.evaluate(() => performance.memory?.usedJSHeapSize ?? 0);
       if (heapAfterScenario >= 128 * 1024 * 1024) {
         fail(`JavaScript heap after the interaction scenario is ${formatBytes(heapAfterScenario)}; limit is under 128 MB`);
@@ -746,7 +746,10 @@ async function exerciseFocus(page, count) {
       }
     }
   }
-  await page.keyboard.press('Escape');
+  // Enter can change the screen on a later frame; press the D-pad key and read focus once that change has settled.
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.waitForTimeout(100);
+  await page.keyboard.press('ArrowDown');
   const focused = await page.evaluate(() => document.activeElement !== document.body && document.activeElement !== null);
   return {focused, directionalMove: moved, enterActivated: enterActivationCount === 1, enterActivationCount, focusRestored: focused};
 }

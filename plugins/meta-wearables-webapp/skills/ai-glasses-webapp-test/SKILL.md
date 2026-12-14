@@ -24,7 +24,8 @@ dimensions. Explicit custom-UI opt-outs retain their generated mount contract.
 Browser QA serves the production build and checks both a 600×600 device window
 and a larger desktop window. A Toolkit app must fill either viewport edge to
 edge without scaling from a fixed device constant. It fails on console/page errors, document overflow, clipped or
-unnamed focus targets, broken directional movement/Enter/Escape focus, images
+unnamed focus targets, broken directional movement or Enter, focus a D-pad press
+cannot recover after Enter, images
 without alt text, a grossly slow local load, JavaScript that alone exhausts the
 300 KB first-load budget, 15 or more initial requests, heap ≥128 MB, or
 animation-frame sampling below the 30 Hz panel target. It writes
