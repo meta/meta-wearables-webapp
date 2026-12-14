@@ -375,8 +375,8 @@ accessibility, sensors, and screenshots.
 node $SKILLS/ai-glasses-webapp-test/scripts/check-webapp.mjs <app-dir>
 ```
 
-It prints a JSON summary (`passed`, `bundleGzipBytes`, `browser`, `warnings`, `failures`) and exits
-nonzero on any failure. Options:
+It prints a JSON summary (`passed`, `bundleGzipBytes`, `browser`, `sharedChecks`, `warnings`,
+`failures`) and exits nonzero on any failure. Options:
 
 - `--artifacts-dir <dir>` changes the screenshot location from `<app-dir>/.wearables-test/`.
 - `--static-only` stops after the build. It is diagnostic only and never counts as a full browser
@@ -431,6 +431,18 @@ nonzero on any failure. Options:
   artifacts directory.
 - The browser gets sensor mocks: granted motion/orientation permission, a fixed geolocation, and
   `window.__WEARABLES_SENSOR_MOCK__.emitMotion()` / `.emitOrientation()` for deterministic events.
+
+**Shared glasses checks (reported, not enforced)**
+
+- The gate also runs the page rules Meta's own glasses web app tools run, from the skill's
+  `scripts/webapp-checks.generated.js`, and reports every result under `sharedChecks.rules`:
+  viewport, raster favicon, D-pad focus targets, app meta tags, horizontal and vertical overflow,
+  text size and contrast, audio level, and sensors after user interaction.
+- When Enter on the first button changes the screen (the UI Toolkit's page transition key, else the
+  `data-screen` value of the screen root, else the URL and the page's main title), it presses Back the way the glasses do: `history.back()` when the app has an entry to
+  go back to, the system menu otherwise. It reports the result as `back-navigation`.
+- A failing shared rule adds a warning and its id to `sharedChecks.failed`, but does not fail the
+  gate. Fix it in application source anyway.
 
 These fast-host checks catch regressions. They do not emulate the device link or CPU and cannot prove
 startup performance. Before release, run the

@@ -30,6 +30,16 @@ without alt text, a grossly slow local load, JavaScript that alone exhausts the
 animation-frame sampling below the 30 Hz panel target. It writes
 normal and additive-display screenshots under `.wearables-test/`.
 
+The gate also reports the shared glasses checks (`scripts/webapp-checks.generated.js`) under
+`sharedChecks` in its summary: viewport, raster favicon, D-pad focus targets, app meta tags,
+horizontal and vertical overflow, text size and contrast, audio level and sensors after user
+interaction. When Enter on the first button changes the screen (the UI
+Toolkit's page transition key, else the `data-screen` value of the screen root, else the URL and
+the page's main title), it presses Back as the glasses do, with `history.back()`
+only when the app has an entry to go back to, and reports `back-navigation`. A failing shared rule
+adds a warning and its id to `sharedChecks.failed` but does not fail the gate; fix it in
+application source anyway.
+
 These fast-host checks catch regressions; they do not emulate the device link
 or CPU and cannot prove startup performance. Before release, use
 `ai-glasses-webapp-optimize-performance` against a production build with a
