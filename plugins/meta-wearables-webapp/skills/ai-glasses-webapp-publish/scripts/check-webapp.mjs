@@ -250,10 +250,8 @@ async function runBrowserChecks() {
     await waitForServer(url, preview);
     const {browser, browserName} = await launchBrowser();
     try {
-      const context = await browser.newContext({
-        viewport: {width: 600, height: 600},
-        reducedMotion: 'reduce',
-      });
+      const contextOptions = {viewport: {width: 600, height: 600}, reducedMotion: 'reduce'};
+      const context = await browser.newContext(contextOptions);
       const page = await context.newPage();
       const consoleErrors = [];
       const pageErrors = [];
@@ -405,8 +403,22 @@ async function runBrowserChecks() {
         } : null;
       });
       await desktopPage.close();
-      if (sharedChecks) await observeBack(context, url, sharedChecksScript);
-      if (sharedChecks) await runSharedDpadExercise(context, url, sharedChecksScript);
+      if (sharedChecks) {
+        const backContext = await freshContext(browser, contextOptions, sensorMocks);
+        try {
+          await observeBack(backContext, url, sharedChecksScript);
+        } finally {
+          await backContext.close();
+        }
+      }
+      if (sharedChecks) {
+        const exerciseContext = await freshContext(browser, contextOptions, sensorMocks);
+        try {
+          await runSharedDpadExercise(exerciseContext, url, sharedChecksScript);
+        } finally {
+          await exerciseContext.close();
+        }
+      }
       if (config.ui === 'meta-ray-ban-display-ui-toolkit') {
         if (!desktopCanvas
             || Math.abs(desktopCanvas.width - desktopCanvas.viewportWidth) > 1
@@ -515,9 +527,17 @@ async function loadBrowserDependencies() {
 }
 
 // Installs the shared glasses checks' probes before the app loads; returns the script, or null without one.
+// A context of its own for the shared D-pad exercise, set up as the gate's (the same options and sensor mocks), so the
+// app starts from fresh storage, not from what the gate's own exercise saved there (eg. first-run state).
+async function freshContext(browser, options, initScript) {
+  const context = await browser.newContext(options);
+  await context.addInitScript(initScript);
+  return context;
+}
+
 async function installSharedChecks(page) {
   if (!existsSync(sharedChecksPath)) {
-    warnings.push(`The shared glasses checks are missing from this skill (${sharedChecksPath}); reinstall the plugin`);
+    fail(`The shared glasses checks are missing from this skill (${sharedChecksPath}); reinstall the plugin`);
     return null;
   }
   const script = readFileSync(sharedChecksPath, 'utf8');
@@ -525,31 +545,53 @@ async function installSharedChecks(page) {
   return script;
 }
 
-// The shared glasses checks report and do not enforce: a failing rule adds a warning, never a failure. The script is
-// evaluated again here so the run() it calls is its own, not one the app replaced.
+// The shared rules this gate fails on: the ones that check what its own checks already blocked on (app meta tags,
+// overflow, the D-pad focus targets and the D-pad exercise). Every other shared rule, Back included, is reported as a
+// warning. A function, not a const: the gate's top-level await reaches this code before a const here is initialized.
+function enforcedSharedRules() {
+  return [
+    'app-meta-tags',
+    'dpad-arrows-move-focus',
+    'dpad-enter-activates-once',
+    'dpad-focusable',
+    'focus-target-in-view',
+    'focus-target-named',
+    'focus-target-visible',
+    'no-horizontal-overflow',
+    'no-vertical-overflow',
+  ];
+}
+
+function reportSharedFailure(rule) {
+  if (enforcedSharedRules().includes(rule.id)) fail(`Shared check ${rule.id} failed: ${rule.detail}`);
+  else warnings.push(`Shared check ${rule.id} failed (reported, not enforced): ${rule.detail}`);
+}
+
+// The script is evaluated again here so the run() it calls is its own, not one the app replaced.
 async function readSharedChecks(page, script) {
   let rules;
   try {
     rules = await page.evaluate(`${script}\n;globalThis.__wearablesWebappChecks.run()`);
   } catch (error) {
-    warnings.push(`The shared glasses checks could not run: ${error.message}`);
+    fail(`The shared glasses checks could not run: ${error.message}`);
     return null;
   }
   if (!Array.isArray(rules)) {
-    warnings.push('The shared glasses checks did not load in the page');
+    fail('The shared glasses checks did not load in the page');
     return null;
   }
   // navigation-history reads the history entries of the first screen, and this gate never navigates before
   // reading it, so every app would get a warning it cannot act on.
   rules = rules.filter(rule => rule.id !== 'navigation-history');
-  const failed = rules.filter(rule => rule.blocking && !rule.pass);
-  for (const rule of failed) warnings.push(`Shared check ${rule.id} failed (reported, not enforced): ${rule.detail}`);
-  return {enforced: false, failed: failed.map(rule => rule.id), rules};
+  // Every failing shared rule is reported: an enforced one fails the gate, any other one warns.
+  const failed = rules.filter(rule => !rule.pass);
+  for (const rule of failed) reportSharedFailure(rule);
+  return {enforced: enforcedSharedRules(), failed: failed.map(rule => rule.id), rules};
 }
 
 // The glasses' Back: history.back() when the app has an entry to go back to, else the system menu (null).
 // After Enter on the first button changes the screen, the shared back-navigation check judges that change and
-// the Back after it, on a fresh page so the interaction scenario above is untouched. Report-only, like the others.
+// the Back after it, on a fresh page so the interaction scenario above is untouched.
 async function observeBack(context, url, script) {
   const page = await context.newPage();
   try {
@@ -589,7 +631,7 @@ async function observeBack(context, url, script) {
     sharedChecks.rules.push(verdict);
     if (!verdict.pass) {
       sharedChecks.failed.push(verdict.id);
-      warnings.push(`Shared check ${verdict.id} failed (reported, not enforced): ${verdict.detail}`);
+      reportSharedFailure(verdict);
     }
   } catch (error) {
     warnings.push(`The shared back-navigation check could not run: ${error.message}`);
@@ -632,11 +674,11 @@ async function runSharedDpadExercise(context, url, script) {
       sharedChecks.rules.push(verdict);
       if (!verdict.pass) {
         sharedChecks.failed.push(verdict.id);
-        warnings.push(`Shared check ${verdict.id} failed (reported, not enforced): ${verdict.detail}`);
+        reportSharedFailure(verdict);
       }
     }
   } catch (error) {
-    warnings.push(`The shared D-pad exercise could not run: ${error.message}`);
+    fail(`The shared D-pad exercise could not run: ${error.message}`);
   } finally {
     await page.close();
   }

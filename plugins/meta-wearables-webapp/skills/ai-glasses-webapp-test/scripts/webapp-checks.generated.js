@@ -9,7 +9,7 @@
  * check-webapp.mjs installs it in the page before the app loads and reads
  * window.__wearablesWebappChecks.run().
  * Inputs (sha256 of each file):
- *   cea15a2453415638 public/entry.ts
+ *   da0d85074c5ead68 public/entry.ts
  *   936443c3dda12be3 scripts/build-public-checks.mjs
  *   a03d9b39032e0875 src/page/audioProbe.ts
  *   666a25d94973bf30 src/page/audioProbeMain.js
@@ -17,10 +17,10 @@
  *   256a3ad16e144cd9 src/page/dpadInteraction.ts
  *   6fd15fa6800ee8a2 src/page/orientationProbe.ts
  *   237824ecad9ad120 src/page/orientationProbeMain.js
- *   1ad37a96c6baaf72 src/page/qaChecks.ts
+ *   54c7df39c885d5d1 src/page/qaChecks.ts
  *   ecbce402633360b7 src/page/screenState.ts
  *   b845ed7a4f23059b src/page/types.ts
- * Body sha256 (everything after this comment): b3962e146733ef17
+ * Body sha256 (everything after this comment): e45bf53d177b75ee
  */
 "use strict";
 (() => {
@@ -553,7 +553,7 @@
   }
 
   // src/page/qaChecks.ts
-  function runQAChecks({ focusFrame = "body-if-fixed" } = {}) {
+  function runQAChecks({ frame = "body-if-fixed", focusFrame = frame } = {}) {
     const results = [];
     const app = document.body;
     const vp = document.querySelector('meta[name="viewport"]');
@@ -618,7 +618,7 @@
       id: "no-horizontal-overflow",
       blocking: true,
       label: "No horizontal overflow at 600\xD7600",
-      ...measureHorizontalOverflow(app),
+      ...measureHorizontalOverflow(app, frame),
       fixGuidance: "Find the element that widens the page past the 600px display (the detail lists elements that extend past the edge without an ancestor clipping them) and make its sizing responsive. Account for padding, borders, gaps, transforms, and fixed/min-width values; prefer box-sizing: border-box and bounded fluid widths. Do not hide the defect with document-level overflow clipping unless the overflowing content is intentionally off-screen."
     });
     checkTypography(app, results);
@@ -674,9 +674,9 @@
       fixGuidance: "Keep every focusable control fully inside the 600\xD7600 display: lay it out within the viewport, or scroll it into view inside a scroll container when it receives focus, rather than leaving it partly off-screen."
     });
   }
-  function measureHorizontalOverflow(app) {
+  function measureHorizontalOverflow(app, frame = "body-if-fixed") {
     if (!app) return { pass: true, detail: "no <body> to measure" };
-    const bodyIsFrame = getComputedStyle(app).position === "fixed";
+    const bodyIsFrame = frame !== "viewport" && getComputedStyle(app).position === "fixed";
     const frameWidth = bodyIsFrame ? app.offsetWidth : window.innerWidth;
     const scrollWidth = Math.max(bodyIsFrame ? 0 : document.documentElement.scrollWidth, app.scrollWidth);
     const suspects = unclippedOverflow(app, (bodyIsFrame ? app.getBoundingClientRect().left : 0) + frameWidth);
@@ -1033,7 +1033,8 @@
   }
   window.__wearablesWebappChecks = {
     contract: 1,
-    run: () => runQAChecks().map(plain),
+    // The gate measures the browser viewport, as its own checks always have: a fixed body there is the app's layout.
+    run: () => runQAChecks({ frame: "viewport" }).map(plain),
     snapshot: () => ({ navigation: readNavigationSnapshot(), screen: readScreenState() }),
     screenChange: (before, after) => screenChange(before, after),
     judgeBack: (observation) => plain(checkBackNavigation(observation)),
