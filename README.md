@@ -110,6 +110,8 @@ To test sensor data like geolocation or IMU sensors:
 3. Go to **More tools** → **Sensors**
 4. Override **Location** with custom latitude/longitude and change **Orientation** as needed
 
+Camera and microphone apps can use your computer's camera and microphone in a desktop browser for layout and for the error states you inject. Check the wearer's prompt, media quality, and interruptions on the glasses: capture there needs glasses software v131 or later and verified Developer Mode. See the `ai-glasses-webapp-device` skill and [Camera and microphone](https://wearables.developer.meta.com/docs/develop/webapps/build/camera-and-mic/).
+
 ### 4. Deploy to Glasses
 
 Your web app must be hosted at a **publicly available HTTPS URL**. The `ai-glasses-webapp-publish` skill deploys to [Vercel](https://vercel.com) production (it needs an authenticated Vercel CLI), but Vercel is just one option — you can use any hosting provider as long as the result is a publicly accessible HTTPS URL. Before release, ask the AI to run the `ai-glasses-webapp-optimize-performance` pass.
@@ -159,7 +161,7 @@ To add it to an existing app, ask the AI to make the app voice-controllable. The
 |-------|-------------|
 | `ai-glasses-webapp-build` | Create, redesign, or extend an app: screens, routes, state, APIs, persistence, and offline behavior, ending with a local preview URL |
 | `ai-glasses-webapp-ui` | Scaffold new apps and install and use UI Toolkit for Meta Ray-Ban Display for all glasses UI |
-| `ai-glasses-webapp-device` | Motion, orientation, compass, step detection, geolocation, pinch/drag, D-pad game controls, and handwriting/voice text input |
+| `ai-glasses-webapp-device` | Motion, orientation, compass, step detection, geolocation, camera and microphone capture, pinch/drag, D-pad game controls, and handwriting/voice text input |
 | `ai-glasses-webapp-webmcp` | Register WebMCP tools on `document.modelContext` so the wearer can drive an existing app by speaking to the assistant |
 | `ai-glasses-webapp-test` | Deterministic quality gate: Toolkit checks, typecheck, build, viewport, focus, accessibility, performance smoke checks, and screenshots |
 | `ai-glasses-webapp-optimize-performance` | Measure and speed up startup over the Chrome DevTools Protocol under a glasses network/CPU profile, no device required |

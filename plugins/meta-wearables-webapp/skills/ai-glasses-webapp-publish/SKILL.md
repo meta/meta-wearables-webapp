@@ -30,3 +30,8 @@ do not weaken unrelated account/team security automatically.
 After success show the production URL and QR image, plus phone setup steps.
 Existing glasses installations continue using the same URL only when the
 deployment reuses the previously linked Vercel project and production domain.
+
+Publishing makes the app reachable, not able to capture. Other people who add it
+by URL or QR code don't get camera or microphone access; capture is limited to
+verified Developer Mode testing and approved production versions (see
+`ai-glasses-webapp-device`).
