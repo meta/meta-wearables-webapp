@@ -405,6 +405,7 @@ async function runBrowserChecks() {
         } : null;
       });
       await desktopPage.close();
+      if (sharedChecks) await observeBack(context, url, sharedChecksScript);
       if (config.ui === 'meta-ray-ban-display-ui-toolkit') {
         if (!desktopCanvas
             || Math.abs(desktopCanvas.width - desktopCanvas.viewportWidth) > 1
@@ -543,6 +544,57 @@ async function readSharedChecks(page, script) {
   const failed = rules.filter(rule => rule.blocking && !rule.pass);
   for (const rule of failed) warnings.push(`Shared check ${rule.id} failed (reported, not enforced): ${rule.detail}`);
   return {enforced: false, failed: failed.map(rule => rule.id), rules};
+}
+
+// The glasses' Back: history.back() when the app has an entry to go back to, else the system menu (null).
+// After Enter on the first button changes the screen, the shared back-navigation check judges that change and
+// the Back after it, on a fresh page so the interaction scenario above is untouched. Report-only, like the others.
+async function observeBack(context, url, script) {
+  const page = await context.newPage();
+  try {
+    await page.goto(url, {waitUntil: 'load', timeout: 30000});
+    await page.waitForTimeout(500);
+    const checks = expression => page.evaluate(`${script}\n;globalThis.__wearablesWebappChecks.${expression}`);
+    // A UI Toolkit page transition names the entering screen before it settles; read again until it has.
+    const snapshot = async () => {
+      let read = await checks('snapshot()');
+      for (let waited = 0; read.screen.settling && waited < 1500; waited += 100) {
+        await page.waitForTimeout(100);
+        read = await checks('snapshot()');
+      }
+      return read;
+    };
+    const button = page.locator(
+      'button:not([disabled]):visible, [role="button"][tabindex]:not([aria-disabled="true"]):visible',
+    ).first();
+    if (!await button.count()) return;
+    await button.focus();
+    const first = await snapshot();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(300);
+    const second = await snapshot();
+    const change = await checks(`screenChange(${JSON.stringify(first.screen)}, ${JSON.stringify(second.screen)})`);
+    if (!change) return;
+    let afterBack = null;
+    // Only a counted entry to go back to: unknown history (null) must not risk leaving the app.
+    if ((second.navigation.sameOriginBack ?? 0) > 0) {
+      await page.evaluate(() => history.back());
+      await page.waitForTimeout(300);
+      afterBack = (await snapshot()).navigation;
+    }
+    const pagers = {before: first.screen.pager ?? null, after: second.screen.pager ?? null};
+    const observation = {first: first.navigation, second: second.navigation, afterBack, sibling: change === 'sibling', ...(change === 'sibling' ? {pagers} : {})};
+    const verdict = await checks(`judgeBack(${JSON.stringify(observation)})`);
+    sharedChecks.rules.push(verdict);
+    if (!verdict.pass) {
+      sharedChecks.failed.push(verdict.id);
+      warnings.push(`Shared check ${verdict.id} failed (reported, not enforced): ${verdict.detail}`);
+    }
+  } catch (error) {
+    warnings.push(`The shared back-navigation check could not run: ${error.message}`);
+  } finally {
+    await page.close();
+  }
 }
 
 async function exerciseFocus(page, count) {

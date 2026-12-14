@@ -9,15 +9,17 @@
  * check-webapp.mjs installs it in the page before the app loads and reads
  * window.__wearablesWebappChecks.run().
  * Inputs (sha256 of each file):
- *   470ba8398c8c152d public/entry.ts
+ *   f4445e5685b304bb public/entry.ts
  *   936443c3dda12be3 scripts/build-public-checks.mjs
  *   a03d9b39032e0875 src/page/audioProbe.ts
  *   666a25d94973bf30 src/page/audioProbeMain.js
+ *   61d42a9c4753c87e src/page/backNavigation.ts
  *   6fd15fa6800ee8a2 src/page/orientationProbe.ts
  *   237824ecad9ad120 src/page/orientationProbeMain.js
  *   1ad37a96c6baaf72 src/page/qaChecks.ts
+ *   ecbce402633360b7 src/page/screenState.ts
  *   b845ed7a4f23059b src/page/types.ts
- * Body sha256 (everything after this comment): 2cc3e6262d81c1dd
+ * Body sha256 (everything after this comment): e391f18fc6e33046
  */
 "use strict";
 (() => {
@@ -131,6 +133,125 @@
     });
   })();
 
+  // src/page/screenState.ts
+  var LABEL_MAX = 80;
+  var OVERLAY_STATE_KEY = "__uitTransientBackEntry";
+  var SUB_NAVIGATION_PAGER = "[data-current-page][data-page-count]:not([data-orientation])";
+  var LEAVING = /* @__PURE__ */ new Set(["preparingExit", "exiting"]);
+  function shown(el, win = window) {
+    if (win.getComputedStyle(el).visibility === "hidden") return false;
+    for (let node = el; node; node = node.parentElement) {
+      const style = win.getComputedStyle(node);
+      if (style.display === "none" || parseFloat(style.opacity) === 0) return false;
+    }
+    return true;
+  }
+  function lastShown(elements, win) {
+    for (let i = elements.length - 1; i >= 0; i--) if (shown(elements[i], win)) return elements[i];
+    return void 0;
+  }
+  function readTransition(doc, win) {
+    const keys = [];
+    let settling = false;
+    for (const viewport of Array.from(doc.querySelectorAll("[data-page-transition-active]"))) {
+      if (!shown(viewport, win)) continue;
+      const pages = Array.from(viewport.children).filter((child) => child.hasAttribute("data-page-transition-key"));
+      const phase = (page) => page.getAttribute("data-page-transition-phase") ?? "idle";
+      if (viewport.getAttribute("data-page-transition-active") === "true" || pages.some((page) => phase(page) !== "idle")) {
+        settling = true;
+      }
+      let leaving = false;
+      for (let outer = viewport.parentElement?.closest("[data-page-transition-phase]"); outer; outer = outer.parentElement?.closest("[data-page-transition-phase]")) {
+        if (LEAVING.has(phase(outer))) leaving = true;
+      }
+      if (leaving) continue;
+      const key = pages.filter((page) => !LEAVING.has(phase(page))).at(-1)?.getAttribute("data-page-transition-key");
+      if (key) keys.push(key);
+    }
+    const escape = (key) => key.replace(/%/g, "%25").replace(/\//g, "%2F").replace(/\?/g, "%3F");
+    return { key: keys.length ? keys.map(escape).join("/") : null, settling };
+  }
+  var cap = (text) => text.length > LABEL_MAX ? text.slice(0, LABEL_MAX) : text;
+  function readLabel(doc, win) {
+    const main = lastShown(doc.querySelectorAll('main, [role="main"]'), win);
+    const named = main?.getAttribute("aria-label")?.trim();
+    if (named) return cap(named);
+    const heading = lastShown((main ?? doc).querySelectorAll('h1, [role="heading"][aria-level="1"]'), win);
+    const text = heading?.textContent?.replace(/\s+/g, " ").trim();
+    return text ? cap(text) : null;
+  }
+  function readOverlay(win) {
+    const state = win.history.state;
+    return state != null && typeof state === "object" && OVERLAY_STATE_KEY in state;
+  }
+  function hiddenWithin(el, root) {
+    for (let node = el; node && node !== root; node = node.parentElement) {
+      if (node.getAttribute("aria-hidden") === "true" || node.hasAttribute("inert")) return true;
+    }
+    return false;
+  }
+  function readPager(doc, win) {
+    const roots = Array.from(doc.querySelectorAll(SUB_NAVIGATION_PAGER)).filter((el) => shown(el, win) && !hiddenWithin(el, null));
+    const pages = roots.flatMap((root) => {
+      const page = Array.from(root.querySelectorAll("[data-page-index]")).find((el) => !hiddenWithin(el, root))?.getAttribute("data-page-index");
+      return page != null ? [`${escapeLabel(root.getAttribute("aria-label") ?? "")}#${page}`] : [];
+    });
+    return pages.length ? pages.join("/") : null;
+  }
+  var escapeLabel = (label) => label.replace(/[\\/]/g, (c) => `\\${c}`);
+  function parsePagers(pager) {
+    const parts = [];
+    let part = "";
+    for (let i = 0; i < pager.length; i++) {
+      if (pager[i] === "\\" && i + 1 < pager.length) part += pager[++i];
+      else if (pager[i] === "/") {
+        parts.push(part);
+        part = "";
+      } else part += pager[i];
+    }
+    parts.push(part);
+    return parts.map((p) => ({ label: p.slice(0, p.lastIndexOf("#")), page: p.slice(p.lastIndexOf("#") + 1) }));
+  }
+  function movedAt(a, b) {
+    const at = a.findIndex((p, i) => i >= b.length || p.label !== b[i].label || p.page !== b[i].page);
+    return at !== -1 && at < b.length && a[at].label === b[at].label ? at : -1;
+  }
+  function siblingPage(before, after) {
+    return movedAt(parsePagers(before), parsePagers(after)) !== -1;
+  }
+  function movedPagerLabel(before, after) {
+    if (before === null || after === null) return null;
+    const a = parsePagers(before);
+    const at = movedAt(a, parsePagers(after));
+    return at === -1 ? null : a[at].label;
+  }
+  function readScreenState(win = window) {
+    const doc = win.document;
+    const transition = readTransition(doc, win);
+    const sliding = Array.from(doc.querySelectorAll('[data-transitioning="true"]')).some((el) => {
+      const owner = el.parentElement?.closest("[data-current-page][data-page-count]");
+      return !!owner && owner.matches(SUB_NAVIGATION_PAGER) && shown(owner, win);
+    });
+    const settling = transition.settling || sliding;
+    const overlay = readOverlay(win);
+    const pager = readPager(doc, win);
+    if (transition.key) return { key: `transition:${transition.key}${win.location.search}`, source: "transition", settling, overlay, pager };
+    const screen = lastShown(doc.querySelectorAll("[data-screen]"), win)?.getAttribute("data-screen");
+    if (screen) return { key: `screen:${screen}`, source: "screen", settling, overlay, pager };
+    const label = readLabel(doc, win);
+    const href = win.location.href;
+    return { key: `url:${href}${label ? `|${label}` : ""}`, source: "url", settling, overlay, pager, href };
+  }
+  function screenChange(before, after) {
+    const explicit = before.source !== "url" || after.source !== "url";
+    if (explicit && before.key !== after.key) return "screen";
+    const sameUrl = before.source !== "url" || before.href === after.href;
+    if (before.pager !== null && after.pager !== null && sameUrl && siblingPage(before.pager, after.pager)) return "sibling";
+    if (before.key === after.key) return null;
+    if (explicit || !(before.overlay || after.overlay)) return "screen";
+    return before.href === after.href ? null : "screen";
+  }
+
   // src/page/types.ts
   var MIN_FONT_PX = 14;
   var RECOMMENDED_BODY_FONT_PX = 18;
@@ -141,6 +262,141 @@
   var HIGH_MEDIA_VOLUME = 0.9;
   var HIGH_GAIN_THRESHOLD = 1.5;
   var FOCUS_TARGETS = 'button:not([disabled]),a[href],input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])';
+
+  // src/page/backNavigation.ts
+  function screenChangeType(first, second) {
+    if (first.sameOriginBack === null || second.sameOriginBack === null) return null;
+    if (second.sameOriginBack > first.sameOriginBack) return "push";
+    if (second.sameOriginBack < first.sameOriginBack) return "traverse";
+    if (first.entryId == null || second.entryId == null) return null;
+    return first.entryId !== second.entryId ? "replace" : "none";
+  }
+  var origin = (url) => {
+    try {
+      return new URL(url).origin;
+    } catch {
+      return null;
+    }
+  };
+  var FIX = "Give each deeper screen a URL and push a same-origin history entry when the app moves to it (the app router, the Navigation API or history.pushState()), and restore the previous screen on popstate. Between sibling screens at the same level (eg. tabs), replace the current entry instead (history.replaceState()): the glasses keep at most 5 history entries per app. On the glasses, Back calls history.back() only when navigation.canGoBack; with no entry to go back to, it opens the system menu.";
+  var REPLACE_NOTE = "use replace only between sibling screens at the same level";
+  var FOCUS_FIX = "When the app restores the previous screen on popstate, restore focus too: move it to the control that opened the screen Back left, or to the screen's first focusable control, and keep that element visible. The D-pad moves from wherever focus is, so focus left on <body> or on a hidden element strands it.";
+  function checkBackNavigation({ first, second, afterBack, sibling = false, pagers }) {
+    const result = (pass, detail, advisory = false, fix = FIX) => ({
+      id: "back-navigation",
+      blocking: false,
+      label: "Back returns to the previous screen",
+      pass,
+      ...advisory ? { warning: true } : {},
+      detail,
+      ...pass ? {} : { fixGuidance: fix }
+    });
+    if (origin(first.url) !== origin(second.url)) {
+      return result(false, "moving to the new screen left the app for another origin, so Back on the glasses would not return to the previous screen");
+    }
+    const type = screenChangeType(first, second);
+    if (type === null) {
+      const counted = first.sameOriginBack !== null && second.sameOriginBack !== null;
+      return result(
+        true,
+        counted ? "cannot judge: the browser reported no Navigation API entry ids, so a replaceState() between the screens could not be told from a DOM swap" : "cannot judge: the Navigation API was missing or listed no current entry, so the history entries around the screen change could not be read"
+      );
+    }
+    const poppedOne = type === "traverse" && (first.sameOriginBack ?? 0) - (second.sameOriginBack ?? 0) === 1;
+    if (sibling) {
+      const label = pagers ? movedPagerLabel(pagers.before, pagers.after) : null;
+      const which = label ? `the pager "${label}"` : "a pager";
+      if (type === "traverse" && !poppedOne) {
+        return result(false, `moving to another page of ${which} went back more than one history entry, so Back from it would not return to the previous screen`);
+      }
+      const how = type === "none" ? "no history call" : type === "traverse" ? "back one history entry" : `a ${type}`;
+      return result(true, `moving to another page of ${which} is a move between sibling screens at the same level, which Back need not undo (${how})`, true);
+    }
+    const leftApp = afterBack === null || origin(afterBack.url) !== origin(second.url);
+    if (type === "traverse") {
+      if ((second.sameOriginBack ?? 0) > 0 && leftApp) return result(false, "Back from the second screen left the app");
+      return result(true, "not judged: the screen change went back in history (eg. an in-app back button), so Back from it is the app's earlier history");
+    }
+    if (type === "none") {
+      const where = (first.sameOriginBack ?? 0) > 0 ? "would go to an older screen and skip the previous screen" : "would open the system menu";
+      return result(false, `moving to the new screen made no history call (a DOM swap only), so it added no same-origin history entry and Back on the glasses ${where}`);
+    }
+    if (type === "replace") {
+      if ((second.sameOriginBack ?? 0) > 0 && leftApp) return result(false, "Back from the second screen left the app");
+      return result(true, `moving to the new screen replaced the current history entry: ${REPLACE_NOTE}`, true);
+    }
+    if (leftApp) {
+      return result(false, "Back from the second screen left the app");
+    }
+    const focus = afterBack.focus;
+    if (focus && !(focus.onElement && focus.visible)) {
+      const where = !focus.onElement ? "on <body>, so the D-pad has nothing selected" : `on ${focus.element}, which is hidden`;
+      return result(false, `Back returned to the app (${afterBack.url}) but left focus ${where}`, false, FOCUS_FIX);
+    }
+    return result(
+      true,
+      `moving to the new screen added a history entry, and Back stayed in the app (${afterBack.url})${focus ? ` with focus on ${focus.element}` : "; focus after Back was not read"}`
+    );
+  }
+  var FOCUS_LANDINGS = '[contenteditable]:not([contenteditable="false"]),iframe,summary,area[href],video[controls],audio[controls]';
+  function imageForArea(area) {
+    const map = area.closest("map");
+    const names = [map?.getAttribute("name"), map?.id].filter((name) => !!name);
+    const root = area.getRootNode();
+    return Array.from(root.querySelectorAll("img[usemap]")).find((img) => names.some((name) => img.getAttribute("usemap") === `#${name}`));
+  }
+  function shownThroughHosts(el, win) {
+    for (let node = el; ; ) {
+      if (!shown(node, win)) return false;
+      const root = node.getRootNode();
+      if (!("host" in root) || !root.host) return true;
+      node = root.host;
+    }
+  }
+  function readFocus(win) {
+    const doc = win.document;
+    if (!doc) return void 0;
+    let el = doc.activeElement;
+    while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+    if (!el || el === doc.body || el === doc.documentElement) {
+      return { onElement: false, visible: false, focusable: false, element: null };
+    }
+    const tag = el.tagName.toLowerCase();
+    const seen = tag === "area" && imageForArea(el) || el;
+    const box = seen.getBoundingClientRect();
+    const boxless = win.getComputedStyle(seen).display === "contents";
+    const meets = (r) => box.right > r.left && box.bottom > r.top && box.left < r.right && box.top < r.bottom;
+    const body = doc.body;
+    const inView = box.width > 0 && box.height > 0 && (meets({ left: 0, top: 0, right: win.innerWidth, bottom: win.innerHeight }) || !!body && win.getComputedStyle(body).position === "fixed" && meets(body.getBoundingClientRect()));
+    const cls = typeof el.className === "string" ? el.className.trim().split(/\s+/)[0] : "";
+    return {
+      onElement: true,
+      visible: shownThroughHosts(seen, win) && (boxless || inView),
+      // A focused custom element stands for focus inside its shadow root, which a closed root hides from the page.
+      focusable: el.matches(FOCUS_TARGETS) || el.matches(FOCUS_LANDINGS) || el.hasAttribute("tabindex") || tag.includes("-"),
+      element: el.id ? `${tag}#${el.id}` : cls ? `${tag}.${cls}` : tag
+    };
+  }
+  function readNavigationSnapshot(win = window) {
+    const focus = readFocus(win);
+    return { ...readEntries(win), ...focus ? { focus } : {} };
+  }
+  function readEntries(win) {
+    const url = win.location.href;
+    const nav = win.navigation;
+    if (typeof nav?.entries !== "function") return { url, sameOriginBack: null, entryId: null };
+    const entries = nav.entries();
+    if (!nav.currentEntry || entries.length === 0) return { url, sameOriginBack: null, entryId: null };
+    const current = nav.currentEntry.index;
+    const here = origin(url);
+    let sameOriginBack = 0;
+    for (let i = current - 1; i >= 0; i--) {
+      const entry = entries[i];
+      if (!entry || entry.url !== null && origin(entry.url) !== here) break;
+      sameOriginBack++;
+    }
+    return { url, sameOriginBack, entryId: nav.currentEntry.id ?? null };
+  }
 
   // src/page/audioProbe.ts
   function getObservedGainValues() {
@@ -669,8 +925,8 @@
   }
 
   // public/entry.ts
-  function run() {
-    return runQAChecks().map((result) => ({
+  function plain(result) {
+    return {
       id: result.id,
       label: result.label,
       blocking: result.blocking,
@@ -679,10 +935,13 @@
       detail: result.detail,
       fixGuidance: result.fixGuidance ?? null,
       highlightCount: result.highlights?.length ?? 0
-    }));
+    };
   }
   window.__wearablesWebappChecks = {
     contract: 1,
-    run
+    run: () => runQAChecks().map(plain),
+    snapshot: () => ({ navigation: readNavigationSnapshot(), screen: readScreenState() }),
+    screenChange: (before, after) => screenChange(before, after),
+    judgeBack: (observation) => plain(checkBackNavigation(observation))
   };
 })();
