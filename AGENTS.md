@@ -432,17 +432,25 @@ It prints a JSON summary (`passed`, `bundleGzipBytes`, `browser`, `sharedChecks`
 - The browser gets sensor mocks: granted motion/orientation permission, a fixed geolocation, and
   `window.__WEARABLES_SENSOR_MOCK__.emitMotion()` / `.emitOrientation()` for deterministic events.
 
-**Shared glasses checks (reported, not enforced)**
+**Shared glasses checks**
 
 - The gate also runs the page rules Meta's own glasses web app tools run, from the skill's
-  `scripts/webapp-checks.generated.js`, and reports every result under `sharedChecks.rules`:
-  viewport, raster favicon, D-pad focus targets, app meta tags, horizontal and vertical overflow,
-  text size and contrast, audio level, and sensors after user interaction.
+  `scripts/webapp-checks.generated.js`, and reports every result under `sharedChecks.rules`.
 - When Enter on the first button changes the screen (the UI Toolkit's page transition key, else the
-  `data-screen` value of the screen root, else the URL and the page's main title), it presses Back the way the glasses do: `history.back()` when the app has an entry to
-  go back to, the system menu otherwise. It reports the result as `back-navigation`.
-- A failing shared rule adds a warning and its id to `sharedChecks.failed`, but does not fail the
-  gate. Fix it in application source anyway.
+  `data-screen` value of the screen root, else the URL and the page's main title), it presses Back
+  the way the glasses do: `history.back()` when the app has an entry to go back to, the system menu
+  otherwise. It reports the result as `back-navigation`.
+- A failing shared rule adds its id to `sharedChecks.failed`. The gate fails on the rules listed in
+  `sharedChecks.enforced`: app meta tags, horizontal and body-level vertical overflow, the D-pad
+  focus targets, and the D-pad arrow and Enter checks.
+- The other shared rules (Back, viewport, raster favicon, text size and contrast, audio level, and sensors
+  after user interaction) add a warning and do not fail the gate. Fix them
+  in application source anyway. The gate's own, stricter viewport check above still fails.
+- A screen change that replaces the current history entry (`replaceState`, or a router's replace)
+  passes `back-navigation` with a note, because the gate cannot tell a sibling screen (eg. a tab)
+  from a deeper one unless a UI Toolkit `SubNavigationPager` marks the siblings. Use replace only
+  between sibling screens: a deeper screen opened with replace leaves Back on the glasses with no
+  entry to return to, and the gate does not catch it.
 
 These fast-host checks catch regressions. They do not emulate the device link or CPU and cannot prove
 startup performance. Before release, run the
