@@ -9,17 +9,18 @@
  * check-webapp.mjs installs it in the page before the app loads and reads
  * window.__wearablesWebappChecks.run().
  * Inputs (sha256 of each file):
- *   f4445e5685b304bb public/entry.ts
+ *   cea15a2453415638 public/entry.ts
  *   936443c3dda12be3 scripts/build-public-checks.mjs
  *   a03d9b39032e0875 src/page/audioProbe.ts
  *   666a25d94973bf30 src/page/audioProbeMain.js
  *   61d42a9c4753c87e src/page/backNavigation.ts
+ *   256a3ad16e144cd9 src/page/dpadInteraction.ts
  *   6fd15fa6800ee8a2 src/page/orientationProbe.ts
  *   237824ecad9ad120 src/page/orientationProbeMain.js
  *   1ad37a96c6baaf72 src/page/qaChecks.ts
  *   ecbce402633360b7 src/page/screenState.ts
  *   b845ed7a4f23059b src/page/types.ts
- * Body sha256 (everything after this comment): e391f18fc6e33046
+ * Body sha256 (everything after this comment): b3962e146733ef17
  */
 "use strict";
 (() => {
@@ -181,8 +182,8 @@
     return text ? cap(text) : null;
   }
   function readOverlay(win) {
-    const state = win.history.state;
-    return state != null && typeof state === "object" && OVERLAY_STATE_KEY in state;
+    const state2 = win.history.state;
+    return state2 != null && typeof state2 === "object" && OVERLAY_STATE_KEY in state2;
   }
   function hiddenWithin(el, root) {
     for (let node = el; node && node !== root; node = node.parentElement) {
@@ -282,7 +283,7 @@
   var REPLACE_NOTE = "use replace only between sibling screens at the same level";
   var FOCUS_FIX = "When the app restores the previous screen on popstate, restore focus too: move it to the control that opened the screen Back left, or to the screen's first focusable control, and keep that element visible. The D-pad moves from wherever focus is, so focus left on <body> or on a hidden element strands it.";
   function checkBackNavigation({ first, second, afterBack, sibling = false, pagers }) {
-    const result = (pass, detail, advisory = false, fix = FIX) => ({
+    const result2 = (pass, detail, advisory = false, fix = FIX) => ({
       id: "back-navigation",
       blocking: false,
       label: "Back returns to the previous screen",
@@ -292,12 +293,12 @@
       ...pass ? {} : { fixGuidance: fix }
     });
     if (origin(first.url) !== origin(second.url)) {
-      return result(false, "moving to the new screen left the app for another origin, so Back on the glasses would not return to the previous screen");
+      return result2(false, "moving to the new screen left the app for another origin, so Back on the glasses would not return to the previous screen");
     }
     const type = screenChangeType(first, second);
     if (type === null) {
       const counted = first.sameOriginBack !== null && second.sameOriginBack !== null;
-      return result(
+      return result2(
         true,
         counted ? "cannot judge: the browser reported no Navigation API entry ids, so a replaceState() between the screens could not be told from a DOM swap" : "cannot judge: the Navigation API was missing or listed no current entry, so the history entries around the screen change could not be read"
       );
@@ -307,33 +308,33 @@
       const label = pagers ? movedPagerLabel(pagers.before, pagers.after) : null;
       const which = label ? `the pager "${label}"` : "a pager";
       if (type === "traverse" && !poppedOne) {
-        return result(false, `moving to another page of ${which} went back more than one history entry, so Back from it would not return to the previous screen`);
+        return result2(false, `moving to another page of ${which} went back more than one history entry, so Back from it would not return to the previous screen`);
       }
       const how = type === "none" ? "no history call" : type === "traverse" ? "back one history entry" : `a ${type}`;
-      return result(true, `moving to another page of ${which} is a move between sibling screens at the same level, which Back need not undo (${how})`, true);
+      return result2(true, `moving to another page of ${which} is a move between sibling screens at the same level, which Back need not undo (${how})`, true);
     }
     const leftApp = afterBack === null || origin(afterBack.url) !== origin(second.url);
     if (type === "traverse") {
-      if ((second.sameOriginBack ?? 0) > 0 && leftApp) return result(false, "Back from the second screen left the app");
-      return result(true, "not judged: the screen change went back in history (eg. an in-app back button), so Back from it is the app's earlier history");
+      if ((second.sameOriginBack ?? 0) > 0 && leftApp) return result2(false, "Back from the second screen left the app");
+      return result2(true, "not judged: the screen change went back in history (eg. an in-app back button), so Back from it is the app's earlier history");
     }
     if (type === "none") {
       const where = (first.sameOriginBack ?? 0) > 0 ? "would go to an older screen and skip the previous screen" : "would open the system menu";
-      return result(false, `moving to the new screen made no history call (a DOM swap only), so it added no same-origin history entry and Back on the glasses ${where}`);
+      return result2(false, `moving to the new screen made no history call (a DOM swap only), so it added no same-origin history entry and Back on the glasses ${where}`);
     }
     if (type === "replace") {
-      if ((second.sameOriginBack ?? 0) > 0 && leftApp) return result(false, "Back from the second screen left the app");
-      return result(true, `moving to the new screen replaced the current history entry: ${REPLACE_NOTE}`, true);
+      if ((second.sameOriginBack ?? 0) > 0 && leftApp) return result2(false, "Back from the second screen left the app");
+      return result2(true, `moving to the new screen replaced the current history entry: ${REPLACE_NOTE}`, true);
     }
     if (leftApp) {
-      return result(false, "Back from the second screen left the app");
+      return result2(false, "Back from the second screen left the app");
     }
     const focus = afterBack.focus;
     if (focus && !(focus.onElement && focus.visible)) {
       const where = !focus.onElement ? "on <body>, so the D-pad has nothing selected" : `on ${focus.element}, which is hidden`;
-      return result(false, `Back returned to the app (${afterBack.url}) but left focus ${where}`, false, FOCUS_FIX);
+      return result2(false, `Back returned to the app (${afterBack.url}) but left focus ${where}`, false, FOCUS_FIX);
     }
-    return result(
+    return result2(
       true,
       `moving to the new screen added a history entry, and Back stayed in the app (${afterBack.url})${focus ? ` with focus on ${focus.element}` : "; focus after Back was not read"}`
     );
@@ -396,6 +397,99 @@
       sameOriginBack++;
     }
     return { url, sameOriginBack, entryId: nav.currentEntry.id ?? null };
+  }
+
+  // src/page/dpadInteraction.ts
+  var BUTTONS = 'button:not([disabled]),[role="button"][tabindex]:not([aria-disabled="true"])';
+  var STATE = "__webappChecksDpadExercise";
+  var state = (win) => {
+    const holder = win;
+    return holder[STATE] ?? (holder[STATE] = { button: null, activations: 0, abort: null, armed: false });
+  };
+  function shownWithBox(el, win) {
+    const style = win.getComputedStyle(el);
+    const box = el.getBoundingClientRect();
+    return style.display !== "none" && style.visibility !== "hidden" && box.width > 0 && box.height > 0 && !el.closest("[inert]");
+  }
+  var focusOn = (el) => el?.focus?.();
+  function piercingQueryAll(doc, selector) {
+    const found = [];
+    const visit = (el) => {
+      if (el.matches(selector)) found.push(el);
+      for (const child of Array.from(el.children)) visit(child);
+      for (const child of Array.from(el.shadowRoot?.children ?? [])) visit(child);
+    };
+    if (doc.documentElement) visit(doc.documentElement);
+    return found;
+  }
+  var firstButton = (win) => piercingQueryAll(win.document, BUTTONS).find((el) => shownWithBox(el, win)) ?? null;
+  function startFocusExercise(win = window) {
+    const doc = win.document;
+    const targets2 = Array.from(doc.querySelectorAll(FOCUS_TARGETS)).filter((el) => shownWithBox(el, win));
+    const button = firstButton(win);
+    const s = state(win);
+    s.abort?.abort();
+    Object.assign(s, { button, activations: 0, abort: null, armed: false });
+    focusOn(button ?? targets2[0]);
+    return { targetCount: targets2.length, button: button !== null };
+  }
+  function focusMarker(win = window) {
+    const el = win.document.activeElement;
+    return el ? `${el.tagName}:${el.id}:${el.getAttribute("aria-label")}:${el.textContent}` : "";
+  }
+  function armEnterCount(win = window) {
+    const s = state(win);
+    s.abort?.abort();
+    s.armed = false;
+    const target = firstButton(win);
+    s.button = target;
+    if (!target) return false;
+    focusOn(target);
+    s.activations = 0;
+    s.armed = true;
+    s.abort = new AbortController();
+    win.document.addEventListener(
+      "click",
+      (event) => {
+        if (event.composedPath().includes(target)) s.activations += 1;
+      },
+      { capture: true, signal: s.abort.signal }
+    );
+    return true;
+  }
+  function readEnterCount(win = window) {
+    const s = state(win);
+    s.abort?.abort();
+    s.abort = null;
+    return s.armed ? s.activations : null;
+  }
+  var result = (id, label, pass, detail, fixGuidance) => ({
+    id,
+    blocking: false,
+    label,
+    pass,
+    detail,
+    ...pass ? {} : { fixGuidance }
+  });
+  function checkArrowFocus({ targetCount, moved, lost = false }) {
+    const pass = !lost && (targetCount <= 1 || moved);
+    return result(
+      "dpad-arrows-move-focus",
+      "Arrow keys move focus",
+      pass,
+      lost ? "an arrow key navigated the page away, so the exercise could not check focus movement" : targetCount <= 1 ? `${targetCount} visible focus target${targetCount === 1 ? "" : "s"}, so there is nowhere to move` : moved ? `focus moved between the ${targetCount} visible targets` : "Arrow keys did not move focus between visible targets",
+      "Move focus between the focusable controls on ArrowUp, ArrowDown, ArrowLeft and ArrowRight (or let the browser do it with a focus-navigation library), and do not swallow the arrow keys without moving focus."
+    );
+  }
+  function checkEnterActivation({ activations, lost = false }) {
+    const pass = !lost && activations === 1;
+    return result(
+      "dpad-enter-activates-once",
+      "Enter activates the focused button once",
+      pass,
+      lost ? "the Enter activation count was lost: the page navigated away when Enter was pressed" : activations === null ? "No visible button is available for the Enter activation check" : pass ? "Enter activated the selected button once" : `Enter activated the selected button ${activations} times; expected exactly once`,
+      lost ? "Enter on the focused button loaded another document, so its clicks could not be counted (the public gate fails this too). Show the next screen in the same document and add a history entry with history.pushState() instead of loading a new page." : activations === null ? 'Give the screen a visible, enabled <button> (or a role="button" element with a tabindex) for its main action, so the D-pad has a control to activate with Enter.' : 'Make Enter on the focused control activate it exactly once: a native <button> does this on its own, so do not also handle keydown Enter on it. On a role="button" element, handle keydown Enter by calling its click() once and put the action in its click handler: this check, like the public gate, counts click events.'
+    );
   }
 
   // src/page/audioProbe.ts
@@ -925,16 +1019,16 @@
   }
 
   // public/entry.ts
-  function plain(result) {
+  function plain(result2) {
     return {
-      id: result.id,
-      label: result.label,
-      blocking: result.blocking,
-      pass: result.pass,
-      warning: !!result.warning,
-      detail: result.detail,
-      fixGuidance: result.fixGuidance ?? null,
-      highlightCount: result.highlights?.length ?? 0
+      id: result2.id,
+      label: result2.label,
+      blocking: result2.blocking,
+      pass: result2.pass,
+      warning: !!result2.warning,
+      detail: result2.detail,
+      fixGuidance: result2.fixGuidance ?? null,
+      highlightCount: result2.highlights?.length ?? 0
     };
   }
   window.__wearablesWebappChecks = {
@@ -942,6 +1036,14 @@
     run: () => runQAChecks().map(plain),
     snapshot: () => ({ navigation: readNavigationSnapshot(), screen: readScreenState() }),
     screenChange: (before, after) => screenChange(before, after),
-    judgeBack: (observation) => plain(checkBackNavigation(observation))
+    judgeBack: (observation) => plain(checkBackNavigation(observation)),
+    dpad: {
+      start: () => startFocusExercise(),
+      marker: () => focusMarker(),
+      armEnter: () => armEnterCount(),
+      readEnter: () => readEnterCount(),
+      checkArrows: (observed) => plain(checkArrowFocus(observed)),
+      checkEnter: (observed) => plain(checkEnterActivation(observed))
+    }
   };
 })();

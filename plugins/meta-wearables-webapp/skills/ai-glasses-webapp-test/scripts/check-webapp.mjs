@@ -406,6 +406,7 @@ async function runBrowserChecks() {
       });
       await desktopPage.close();
       if (sharedChecks) await observeBack(context, url, sharedChecksScript);
+      if (sharedChecks) await runSharedDpadExercise(context, url, sharedChecksScript);
       if (config.ui === 'meta-ray-ban-display-ui-toolkit') {
         if (!desktopCanvas
             || Math.abs(desktopCanvas.width - desktopCanvas.viewportWidth) > 1
@@ -592,6 +593,50 @@ async function observeBack(context, url, script) {
     }
   } catch (error) {
     warnings.push(`The shared back-navigation check could not run: ${error.message}`);
+  } finally {
+    await page.close();
+  }
+}
+
+// The D-pad exercise exerciseFocus() runs, judged by the shared checks (dpad-arrows-move-focus and
+// dpad-enter-activates-once), on a fresh page: the shared steps focus the first visible button, the gate presses
+// each arrow key and compares the focused element, then presses Enter on that button with its clicks counted.
+async function runSharedDpadExercise(context, url, script) {
+  const page = await context.newPage();
+  try {
+    await page.goto(url, {waitUntil: 'load', timeout: 30000});
+    // The gate's own exercise starts after its 500 ms settle and its 750 ms frame sample; start no earlier, so a page
+    // that wires its key handlers in that time gets the same verdict from both.
+    await page.waitForTimeout(500 + 750);
+    const call = expression => page.evaluate(`${script}\n;globalThis.__wearablesWebappChecks.dpad.${expression}`);
+    const {targetCount, button} = await call('start()');
+    let moved = false;
+    if (targetCount > 1) {
+      const before = await call('marker()');
+      for (const key of ['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft']) {
+        await page.keyboard.press(key);
+        const marker = await call('marker()');
+        if (marker && marker !== before) moved = true;
+      }
+    }
+    const verdicts = [await call(`checkArrows(${JSON.stringify({targetCount, moved})})`)];
+    let enter = {activations: null};
+    if (button && await call('armEnter()')) {
+      await page.keyboard.press('Enter');
+      // null: Enter navigated to a page where the count was never armed.
+      const activations = await call('readEnter()');
+      enter = activations === null ? {activations: null, lost: true} : {activations};
+    }
+    verdicts.push(await call(`checkEnter(${JSON.stringify(enter)})`));
+    for (const verdict of verdicts) {
+      sharedChecks.rules.push(verdict);
+      if (!verdict.pass) {
+        sharedChecks.failed.push(verdict.id);
+        warnings.push(`Shared check ${verdict.id} failed (reported, not enforced): ${verdict.detail}`);
+      }
+    }
+  } catch (error) {
+    warnings.push(`The shared D-pad exercise could not run: ${error.message}`);
   } finally {
     await page.close();
   }
