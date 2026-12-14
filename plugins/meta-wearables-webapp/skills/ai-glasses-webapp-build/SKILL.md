@@ -43,7 +43,7 @@ contract.
 There is no free cursor or touchscreen. Directional input moves focus and
 Select/EMG pinch activates the focused semantic control. Keep every command
 reachable, preserve visible focus, and restore the originating control and
-scroll position after Escape/Back, route return, or modal dismissal. Do not add
+scroll position after Back, route return, or modal dismissal. Do not add
 an in-app Back button.
 
 Use stable geometry for loading, empty, stale, offline, denied, error, active,

@@ -368,7 +368,7 @@ async function runBrowserChecks() {
           ? 'No visible button is available for the Enter activation check'
           : `Enter activated the selected button ${focusResult.enterActivationCount ?? 'an unknown number of'} times; expected exactly once`);
       }
-      if (!focusResult.focusRestored) fail('Escape/Back left focus unset after activation');
+      if (!focusResult.focusRestored) fail('Escape left focus unset after activation');
       const heapAfterScenario = await page.evaluate(() => performance.memory?.usedJSHeapSize ?? 0);
       if (heapAfterScenario >= 128 * 1024 * 1024) {
         fail(`JavaScript heap after the interaction scenario is ${formatBytes(heapAfterScenario)}; limit is under 128 MB`);

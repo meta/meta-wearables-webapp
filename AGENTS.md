@@ -97,8 +97,8 @@ mount contract (see [Custom-UI opt-out](#custom-ui-opt-out)).
 - There is no free cursor or touchscreen. Directional input moves focus, and Select or an EMG pinch
   activates the focused semantic control.
 - Keep every command reachable and keep focus visible.
-- After Escape/Back, a route return, or a modal dismissal, restore the originating control and the
-  scroll position.
+- After Back, a route return, or a modal dismissal, restore the originating control and the scroll
+  position.
 - Do **not** add an in-app Back button.
 - Use stable geometry for the loading, empty, stale, offline, denied, error, active, and completion
   states that actually apply.
