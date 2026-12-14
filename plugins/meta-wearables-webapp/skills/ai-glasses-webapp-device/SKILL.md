@@ -44,8 +44,10 @@ Pointer Lock is unsupported. Do not enable `touch-action: none` for apps that do
 not use continuous drag.
 
 For games, focus the canvas only after Play. While playing, arrow keys control
-the game and prevent page navigation. Escape pauses/exits, stops the loop, and
-restores focus to the initiating toolkit action. Keep score/status available as
+the game and prevent page navigation. Back pauses/exits: push a history entry
+on Play, and on `popstate` pause, stop the loop and restore focus to the
+initiating toolkit action. Escape can do the same as a desktop shortcut only; it
+never arrives from the glasses. Keep score/status available as
 ordinary accessible text. Commit an accepted direction to the observable game
 state immediately; deterministic/test modes may freeze board advancement, so a
 direction snapshot must not depend on a later animation tick.

@@ -54,7 +54,7 @@ content oracle, cold and warm runs, n ≥ 10, interleaved A/B, and a null contro
 Treat every failure as blocking and fix application source—not the validator or
 toolkit package. Feature scenarios remain required: sensor apps test granted,
 denied, unsupported, demo, Pause/Stop, and cleanup; games test deterministic D-pad
-play, Escape focus restoration, game-over, and persisted scores; network apps
+play, Back (`popstate`) focus restoration, game-over, and persisted scores; network apps
 test slow, empty, offline, aborted, error, stale, and recovery states.
 
 On restricted hosts the gate tries sandboxed Chromium and Firefox. Prefer an

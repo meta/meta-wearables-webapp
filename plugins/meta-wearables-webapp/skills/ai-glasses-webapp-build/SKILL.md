@@ -46,6 +46,31 @@ reachable, preserve visible focus, and restore the originating control and
 scroll position after Back, route return, or modal dismissal. Do not add
 an in-app Back button.
 
+On the glasses, Back steps browser history: it calls `history.back()` when an
+entry exists, and otherwise opens the system menu or closes the app. It does
+not reach the page as an Escape key. A second Back within 500 ms opens the
+system menu or closes the app even with entries left, so going up two screens
+takes two separate presses. Give every screen the wearer navigates to
+its own history entry. With routes, use the Toolkit router adapter
+(`@wearables-ui-toolkit/mrbd/react-router` or `/next`). Without a router, call
+`history.pushState` when a new screen opens (after the Toolkit's
+`preserveFocusedInteractableDuringNavigation()`). On `popstate`, call
+`preserveFocusedInteractableDuringNavigation()` first too, then render the
+screen that `event.state` names, or the first screen when it is null. The first
+screen needs no entry.
+
+After Back, put focus on a visible control: the one that opened the screen Back
+left, or the restored screen's first control. The D-pad moves from wherever
+focus is, so focus left on `<body>` or on a hidden element strands it; the test
+gate reports a warning when Back leaves focus there. With a manual
+`history.pushState`, the glasses keep at most five history entries, the first
+screen included, and replace the top entry beyond that, so Back from a sixth
+screen lands on the fourth. The router adapter pushes through
+`History.prototype.pushState` and keeps every screen. Between sibling screens (eg. tabs or the pages of one pager),
+`replaceState` keeps the stack shallow; the test gate passes it with a note. A
+screen change that adds no history entry gets a warning from the gate's Back
+check.
+
 Use stable geometry for loading, empty, stale, offline, denied, error, active,
 and completion states that genuinely apply. Ordinary REST/WebSocket/storage/
 offline code needs no separate skill: render a useful shell first, abort stale

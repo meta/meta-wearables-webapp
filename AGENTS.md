@@ -100,6 +100,25 @@ mount contract (see [Custom-UI opt-out](#custom-ui-opt-out)).
 - After Back, a route return, or a modal dismissal, restore the originating control and the scroll
   position.
 - Do **not** add an in-app Back button.
+- On the glasses, Back steps browser history: it calls `history.back()` when an entry exists, and
+  otherwise opens the system menu or closes the app. It does not reach the page as an Escape key. A
+  second Back within 500 ms opens the system menu or closes the app even with entries left, so going
+  up two screens takes two separate presses.
+- Give every screen the wearer navigates to its own history entry. With routes, use the Toolkit
+  router adapter (`@wearables-ui-toolkit/mrbd/react-router` or `/next`). Without a router, call
+  `history.pushState` when a new screen opens (after the Toolkit's
+  `preserveFocusedInteractableDuringNavigation()`). On `popstate`, call
+  `preserveFocusedInteractableDuringNavigation()` first too, then render the screen that
+  `event.state` names, or the first screen when it is null. The first screen needs no entry.
+- After Back, put focus on a visible control: the one that opened the screen Back left, or the
+  restored screen's first control. The D-pad moves from wherever focus is, so focus left on `<body>`
+  or on a hidden element strands it. The test gate reports a warning when Back leaves focus there.
+- With a manual `history.pushState`, the glasses keep at most five history entries, the first
+  screen included, and replace the top entry beyond that, so Back from a sixth screen lands on the
+  fourth. The router adapter pushes through `History.prototype.pushState` and keeps every screen.
+  Between sibling screens (eg. tabs or the pages of one pager), `replaceState`
+  keeps the stack shallow; the test gate passes it with a note. A screen change that adds no
+  history entry gets a warning from the gate's Back check.
 - Use stable geometry for the loading, empty, stale, offline, denied, error, active, and completion
   states that actually apply.
 - Ordinary REST, WebSocket, storage, and offline code needs no separate skill. Render a useful shell
@@ -344,8 +363,9 @@ Use standard browser APIs. This section covers only behavior that differs on the
 
 - Focus the canvas only after Play. While playing, arrow keys control the game and do not navigate
   the page.
-- Escape pauses or exits, stops the loop, and restores focus to the Toolkit action that started the
-  game.
+- Back pauses or exits: push a history entry on Play, and on `popstate` pause, stop the loop and
+  restore focus to the Toolkit action that started the game. Escape can do the same as a desktop
+  shortcut only; it never arrives from the glasses.
 - Keep score and status available as ordinary accessible text.
 - Commit an accepted direction to the observable game state immediately. Deterministic or test modes
   may freeze board advancement, so a direction snapshot must not depend on a later animation tick.
@@ -462,7 +482,8 @@ with a content oracle, cold and warm runs, n ≥ 10, interleaved A/B, and a null
 - Every failure blocks. Fix the application source, never the validator or the Toolkit package.
 - Feature scenarios are still required:
   - Sensor apps: granted, denied, unsupported, demo, Pause/Stop, and cleanup.
-  - Games: deterministic D-pad play, Escape focus restoration, game-over, and persisted scores.
+  - Games: deterministic D-pad play, Back (`popstate`) focus restoration, game-over, and persisted
+    scores.
   - Network apps: slow, empty, offline, aborted, error, stale, and recovery states.
 - Browser QA needs the exact dev dependencies `playwright@1.55.0` and `sharp@0.35.4` in the app. The
   initializer adds them. Add them yourself for other apps.
