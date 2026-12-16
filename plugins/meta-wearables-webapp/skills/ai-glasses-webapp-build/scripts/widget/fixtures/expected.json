@@ -1,0 +1,239 @@
+{
+  "bad-bare-span.html": {
+    "archetype": "fact-rows",
+    "errors": [
+      "L1-FACTROWS-SHAPE"
+    ]
+  },
+  "bad-bold-tag.html": {
+    "archetype": "one-value",
+    "errors": [
+      "L1-TAG-OFFSCALE"
+    ]
+  },
+  "bad-card-chrome.html": {
+    "archetype": "one-value",
+    "errors": [
+      "L1-CLASS-CARD",
+      "L1-HEADER-MISSING"
+    ]
+  },
+  "bad-checkbox-glyph.html": {
+    "archetype": "short-list",
+    "errors": [
+      "L1-CONTROL-GLYPH"
+    ]
+  },
+  "bad-direct-svg-header.html": {
+    "archetype": "one-value",
+    "errors": [
+      "L1-HEADER-SVG-WRAPPER",
+      "L1-SVG-IN-ROW"
+    ]
+  },
+  "bad-dotted-ring.html": {
+    "archetype": "progress",
+    "errors": [
+      "L1-LAYOUT-SHRINKWRAP",
+      "L1-LAYOUT-UNBALANCED"
+    ],
+    "warnings": [
+      "L1-SVG-DOTTED-RING"
+    ]
+  },
+  "bad-font-size.html": {
+    "archetype": "one-value",
+    "errors": [
+      "L1-STYLE-FONTSIZE"
+    ]
+  },
+  "bad-full-page.html": {
+    "archetype": "one-value",
+    "errors": [
+      "L1-DOC-FULLPAGE",
+      "L1-HEADER-MISSING"
+    ]
+  },
+  "bad-header-glyph.html": {
+    "archetype": "one-value",
+    "errors": [
+      "L1-GLYPH-EMOJI"
+    ]
+  },
+  "bad-icon-empty.html": {
+    "archetype": "one-value",
+    "errors": [
+      "L1-HEADER-GLYPH"
+    ]
+  },
+  "bad-icon-name.html": {
+    "archetype": "one-value",
+    "errors": [
+      "L1-ICON-UNKNOWN"
+    ]
+  },
+  "bad-list-tag.html": {
+    "archetype": "short-list",
+    "errors": [
+      "L1-TAG-DROPPED"
+    ]
+  },
+  "bad-long-title.html": {
+    "archetype": "one-value",
+    "errors": [
+      "L1-HEADER-TITLE"
+    ]
+  },
+  "bad-missing-header.html": {
+    "archetype": "one-value",
+    "errors": [
+      "L1-HEADER-MISSING"
+    ]
+  },
+  "bad-network-image.html": {
+    "archetype": "one-value",
+    "errors": [
+      "L1-IMG-SRC"
+    ]
+  },
+  "bad-order-metric-first.html": {
+    "archetype": "short-list",
+    "errors": [],
+    "warnings": [
+      "L1-ORDER-ENTRY"
+    ]
+  },
+  "bad-order-metric-row-first.html": {
+    "archetype": "short-list",
+    "errors": [],
+    "warnings": [
+      "L1-ORDER-ENTRY",
+      "L1-TIME-RELATIVE"
+    ]
+  },
+  "bad-order-trend-subject-last.html": {
+    "archetype": "trend",
+    "errors": [
+      "L1-LAYOUT-SHRINKWRAP"
+    ],
+    "warnings": [
+      "L1-ORDER-ENTRY",
+      "L1-TIME-RELATIVE"
+    ]
+  },
+  "bad-rendered-lines.html": {
+    "archetype": "short-list",
+    "errors": [],
+    "warnings": [
+      "L1-DENSITY-LINES",
+      "L1-ROW-REPEATED-LABEL",
+      "L1-TIME-RELATIVE"
+    ]
+  },
+  "bad-relative-time.html": {
+    "archetype": "one-value",
+    "errors": [],
+    "warnings": [
+      "L1-TIME-RELATIVE"
+    ]
+  },
+  "bad-relative-day.html": {
+    "archetype": "one-value",
+    "errors": [],
+    "warnings": [
+      "L1-TIME-RELATIVE"
+    ]
+  },
+  "bad-placeholder-svg.html": {
+    "archetype": "one-value",
+    "errors": [],
+    "warnings": [
+      "L1-SVG-PLACEHOLDER",
+      "L1-TIME-RELATIVE"
+    ]
+  },
+  "bad-svg-rect-stroke.html": {
+    "archetype": "one-value",
+    "errors": [
+      "L1-SVG-RECT-STROKE"
+    ]
+  },
+  "bad-root-surface.html": {
+    "archetype": "one-value",
+    "errors": [
+      "L1-STYLE-ROOT-SURFACE"
+    ]
+  },
+  "bad-shrinkwrapped-row.html": {
+    "archetype": "trend",
+    "errors": [
+      "L1-LAYOUT-SHRINKWRAP",
+      "L1-LAYOUT-UNBALANCED"
+    ]
+  },
+  "bad-spacing.html": {
+    "archetype": "one-value",
+    "errors": [
+      "L1-STYLE-PROP"
+    ]
+  },
+  "bad-too-many-rows.html": {
+    "archetype": "short-list",
+    "errors": [
+      "L1-DENSITY-MAX"
+    ]
+  },
+  "good-alert.html": {
+    "archetype": "alert",
+    "errors": []
+  },
+  "good-band-scale.html": {
+    "archetype": "alert",
+    "errors": []
+  },
+  "good-css-group.html": {
+    "archetype": "custom",
+    "errors": []
+  },
+  "good-fact-rows.html": {
+    "archetype": "fact-rows",
+    "errors": []
+  },
+  "good-fact-rows-empty.html": {
+    "archetype": "fact-rows",
+    "state": "empty",
+    "errors": []
+  },
+  "good-one-value.html": {
+    "archetype": "one-value",
+    "errors": []
+  },
+  "good-progress.html": {
+    "archetype": "progress",
+    "errors": []
+  },
+  "good-relationship-connector.html": {
+    "archetype": "alert",
+    "errors": []
+  },
+  "good-radial-progress.html": {
+    "archetype": "trend",
+    "errors": []
+  },
+  "good-short-list.html": {
+    "archetype": "short-list",
+    "errors": []
+  },
+  "good-svg-header.html": {
+    "archetype": "one-value",
+    "errors": []
+  },
+  "good-trend.html": {
+    "archetype": "trend",
+    "errors": []
+  },
+  "good-trend-chart.html": {
+    "archetype": "trend",
+    "errors": []
+  }
+}

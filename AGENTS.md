@@ -142,6 +142,14 @@ particular:
 `META1_EMPHASIZED`, `META2`, `META2_EMPHASIZED`, and `META3`. Keep routine product copy at `BODY2` or
 smaller. Use larger roles only when the selected Toolkit pattern calls for them.
 
+### Optional L1 widget
+
+To add a native quick-read card, read
+`$SKILLS/ai-glasses-webapp-build/references/widget/authoring.md` in the toolkit checkout described
+under [Get the skill scripts](#get-the-skill-scripts). L1 is an HTMLLite fragment, not a React route
+or Toolkit screen. Register and validate it separately from the full app. Widget support may be
+unavailable on some builds; feature-detect where available and keep the app usable without it.
+
 ### Meta AI integration with WebMCP
 
 For optional voice interactions with Meta AI, follow

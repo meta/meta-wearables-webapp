@@ -1,6 +1,6 @@
 ---
 name: ai-glasses-webapp-build
-description: Create, redesign, or extend a web app for Meta Ray-Ban Display glasses. Use for application architecture, screens, routes, state, API-backed UI, persistence, offline behavior, or any product change; pair with ai-glasses-webapp-ui for toolkit setup and component composition. A complete initial app build includes a running local production preview and its URL.
+description: Create, redesign, or extend a web app for Meta Ray-Ban Display glasses. Use for app architecture, screens, routes, state, API-backed UI, persistence, offline behavior, or adding an L1 widget to an app. Pair with ai-glasses-webapp-ui for browser UI. A complete initial app build includes a running local production preview and its URL.
 argument-hint: "[app-name-or-feature] [app-directory]"
 ---
 
@@ -8,7 +8,7 @@ argument-hint: "[app-name-or-feature] [app-directory]"
 
 Use normal React knowledge for APIs, storage, routing, and service workers, then
 apply the glasses-specific contract below. Use `ai-glasses-webapp-ui` for every new
-application and UI change unless the user explicitly opts out of the toolkit.
+application and browser UI change unless the user explicitly opts out of the toolkit.
 
 ## Start or inspect
 
@@ -92,6 +92,13 @@ ordinary text rather than focus stops.
 `META2_EMPHASIZED`, and `META3`. Routine product copy should stay at `BODY2`
 or below; use larger roles only when the selected Toolkit pattern calls for
 them.
+
+## Optional L1 widget
+
+To add or update the app's native quick-read card, follow the
+[L1 widget guide](references/widget/authoring.md). L1 is an HTMLLite fragment, not a React route
+or Toolkit screen. Register and validate it separately from the full app. Widget support may be
+unavailable on some builds; feature-detect where available and keep the app usable without it.
 
 ## Meta AI integration with WebMCP
 
