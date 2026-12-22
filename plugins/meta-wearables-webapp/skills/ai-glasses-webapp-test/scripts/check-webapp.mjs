@@ -580,9 +580,6 @@ async function readSharedChecks(page, script) {
     fail('The shared glasses checks did not load in the page');
     return null;
   }
-  // navigation-history reads the history entries of the first screen, and this gate never navigates before
-  // reading it, so every app would get a warning it cannot act on.
-  rules = rules.filter(rule => rule.id !== 'navigation-history');
   // Every failing shared rule is reported: an enforced one fails the gate, any other one warns.
   const failed = rules.filter(rule => !rule.pass);
   for (const rule of failed) reportSharedFailure(rule);

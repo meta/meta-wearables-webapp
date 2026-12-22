@@ -17,10 +17,10 @@
  *   9726667c7d07e906 src/page/dpadInteraction.ts
  *   6fd15fa6800ee8a2 src/page/orientationProbe.ts
  *   237824ecad9ad120 src/page/orientationProbeMain.js
- *   54c7df39c885d5d1 src/page/qaChecks.ts
+ *   4499602200e2a07d src/page/qaChecks.ts
  *   ecbce402633360b7 src/page/screenState.ts
- *   6cb5b0eb38a67d66 src/page/types.ts
- * Body sha256 (everything after this comment): 2e125b3e548642fe
+ *   41fb2c68671f30b3 src/page/types.ts
+ * Body sha256 (everything after this comment): 1daae1693a600091
  */
 "use strict";
 (() => {
@@ -625,7 +625,6 @@
     checkTypography(app, results);
     checkAudio(results);
     checkOrientationPermissions(results);
-    checkBackNav(results);
     return results;
   }
   var hasName = (el) => [el.getAttribute("aria-label"), el.getAttribute("title"), el.textContent, el.getAttribute("placeholder"), el.getAttribute("value")].some(
@@ -995,27 +994,6 @@
       pass,
       detail: pass ? media.length === 0 && gainCount === 0 ? "no audio/video or Web Audio detected" : `${media.length} media element${media.length === 1 ? "" : "s"}, ${gainCount} gain node${gainCount === 1 ? "" : "s"} \u2014 within limits` : problems.join("; "),
       fixGuidance: `Remove autoplay with sound and start audio only after user activation. Lower HTMLMediaElement volume below ${HIGH_MEDIA_VOLUME} and keep Web Audio GainNode values at or below ${HIGH_GAIN_THRESHOLD}x; inspect master, per-track, crossfade, and positional-audio gain stages because cascaded gains multiply. Ramp changes to avoid clipping and preserve mute and stop behavior.`
-    });
-  }
-  function checkBackNav(results) {
-    const nav = window.navigation;
-    const entries = nav?.entries?.() ?? [];
-    const appHistoryEntries = entries.filter((entry) => {
-      if (!entry.url) return false;
-      try {
-        return new URL(entry.url).origin === window.location.origin;
-      } catch {
-        return false;
-      }
-    });
-    const usesHistory = appHistoryEntries.length > 1;
-    results.push({
-      id: "navigation-history",
-      blocking: true,
-      label: "Uses standard navigation history",
-      pass: usesHistory,
-      detail: usesHistory ? `${appHistoryEntries.length} same-origin browser history entries found` : "navigate to another app screen, then rerun QA; no same-origin browser history entry was added",
-      fixGuidance: "Replace screen changes implemented only with local state, display toggles, or custom back buttons with standard browser navigation. Give each navigable screen a URL and push a same-origin history entry using the app router, the Navigation API, or history.pushState(). Handle browser Back/popstate to restore the previous screen, and do not push entries for transient focus or selection changes."
     });
   }
 
