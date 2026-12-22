@@ -18,9 +18,9 @@
  *   6fd15fa6800ee8a2 src/page/orientationProbe.ts
  *   237824ecad9ad120 src/page/orientationProbeMain.js
  *   4499602200e2a07d src/page/qaChecks.ts
- *   773b4ced2dd8c044 src/page/screenState.ts
+ *   52915c6c2a717531 src/page/screenState.ts
  *   41fb2c68671f30b3 src/page/types.ts
- * Body sha256 (everything after this comment): b5a597f404bcffe5
+ * Body sha256 (everything after this comment): 42ee8abe6a0c64f5
  */
 "use strict";
 (() => {
@@ -138,6 +138,7 @@
   var LABEL_MAX = 80;
   var OVERLAY_STATE_KEY = "__uitTransientBackEntry";
   var SUB_NAVIGATION_PAGER = "[data-current-page][data-page-count]:not([data-orientation])";
+  var OVERLAY_SUBTREE = '[data-app-floating-portal-root], [role="dialog"], [role="alertdialog"], [aria-modal="true"], dialog[open], [role="tooltip"]';
   var LEAVING = /* @__PURE__ */ new Set(["preparingExit", "exiting"]);
   var INACTIVE_PAGE = "[data-page-transition-key][inert], [data-page-index][inert]";
   function shown(el, win = window) {
@@ -183,7 +184,7 @@
     return false;
   }
   function readLabel(doc, win) {
-    const candidates = (root, selector) => Array.from(root.querySelectorAll(selector)).filter((el) => !inPlainPagerPage(el));
+    const candidates = (root, selector) => Array.from(root.querySelectorAll(selector)).filter((el) => !inPlainPagerPage(el) && !el.closest(OVERLAY_SUBTREE));
     const main = lastShown(candidates(doc, 'main, [role="main"]'), win);
     const named = main?.getAttribute("aria-label")?.trim();
     if (named) return cap(named);
@@ -258,9 +259,7 @@
     if (explicit && before.key !== after.key) return "screen";
     const sameUrl = before.source !== "url" || before.href === after.href;
     if (before.pager !== null && after.pager !== null && sameUrl && siblingPage(before.pager, after.pager)) return "sibling";
-    if (before.key === after.key) return null;
-    if (explicit || !(before.overlay || after.overlay)) return "screen";
-    return before.href === after.href ? null : "screen";
+    return before.key === after.key ? null : "screen";
   }
 
   // src/page/types.ts
