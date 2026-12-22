@@ -468,7 +468,7 @@ async function launchBrowser() {
   const executablePath = process.env.WEARABLES_BROWSER_EXECUTABLE;
   try {
     return {
-      browser: await chromium.launch({headless: true, executablePath}),
+      browser: await chromium.launch({headless: true, executablePath, args: ['--enable-spatial-navigation']}),
       browserName: executablePath ? 'chromium-custom' : 'chromium',
     };
   } catch (chromiumError) {
@@ -489,7 +489,7 @@ async function launchBrowser() {
         const browser = await chromium.launch({
           headless: true,
           executablePath,
-          args: ['--no-sandbox', '--single-process', '--no-zygote', '--disable-gpu'],
+          args: ['--enable-spatial-navigation', '--no-sandbox', '--single-process', '--no-zygote', '--disable-gpu'],
         });
         warnings.push('Browser QA used the explicitly enabled Chromium single-process no-sandbox fallback');
         return {
@@ -747,7 +747,21 @@ async function exerciseFocus(page, count) {
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await page.waitForTimeout(100);
   await page.keyboard.press('ArrowDown');
-  const focused = await page.evaluate(() => document.activeElement !== document.body && document.activeElement !== null);
+  // Spatial navigation also moves focus to an element that only listens for clicks (React listens on its root, Angular
+  // on its <app-root>), where Enter does nothing. Focus counts only on an element that takes focus on its own: a focus
+  // target, an element with a tabindex, an editable region, media with controls, a shadow host that delegates focus or
+  // a scroll container with content to scroll.
+  const focused = await page.evaluate(() => {
+    let element = document.activeElement;
+    while (element?.shadowRoot?.activeElement) element = element.shadowRoot.activeElement;
+    if (!element || element === document.body || element === document.documentElement) return false;
+    if (element.tabIndex >= 0 || element.hasAttribute('tabindex') || element.isContentEditable
+        || element.matches('iframe,summary,area[href],video[controls],audio[controls]')
+        || element.shadowRoot?.delegatesFocus) return true;
+    const style = getComputedStyle(element);
+    return (/auto|scroll/.test(style.overflowY) && element.scrollHeight > element.clientHeight)
+      || (/auto|scroll/.test(style.overflowX) && element.scrollWidth > element.clientWidth);
+  });
   return {focused, directionalMove: moved, enterActivated: enterActivationCount === 1, enterActivationCount, focusRestored: focused};
 }
 

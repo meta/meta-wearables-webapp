@@ -29,7 +29,9 @@ cannot recover after Enter, images
 without alt text, a grossly slow local load, JavaScript that alone exhausts the
 300 KB first-load budget, 15 or more initial requests, heap ≥128 MB, or
 animation-frame sampling below the 30 Hz panel target. It writes
-normal and additive-display screenshots under `.wearables-test/`.
+normal and additive-display screenshots under `.wearables-test/`. The gate
+launches Chromium with spatial navigation, as the glasses run it, so arrow keys
+reach plain focusable controls without key handlers.
 
 The gate also runs the shared glasses checks (`scripts/webapp-checks.generated.js`) and reports
 every result under `sharedChecks` in its summary. When Enter on the first button changes the screen
