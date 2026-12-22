@@ -18,9 +18,9 @@
  *   6fd15fa6800ee8a2 src/page/orientationProbe.ts
  *   237824ecad9ad120 src/page/orientationProbeMain.js
  *   4499602200e2a07d src/page/qaChecks.ts
- *   ecbce402633360b7 src/page/screenState.ts
+ *   773b4ced2dd8c044 src/page/screenState.ts
  *   41fb2c68671f30b3 src/page/types.ts
- * Body sha256 (everything after this comment): 1daae1693a600091
+ * Body sha256 (everything after this comment): b5a597f404bcffe5
  */
 "use strict";
 (() => {
@@ -139,7 +139,9 @@
   var OVERLAY_STATE_KEY = "__uitTransientBackEntry";
   var SUB_NAVIGATION_PAGER = "[data-current-page][data-page-count]:not([data-orientation])";
   var LEAVING = /* @__PURE__ */ new Set(["preparingExit", "exiting"]);
+  var INACTIVE_PAGE = "[data-page-transition-key][inert], [data-page-index][inert]";
   function shown(el, win = window) {
+    if (el.closest(INACTIVE_PAGE)) return false;
     if (win.getComputedStyle(el).visibility === "hidden") return false;
     for (let node = el; node; node = node.parentElement) {
       const style = win.getComputedStyle(node);
@@ -173,11 +175,19 @@
     return { key: keys.length ? keys.map(escape).join("/") : null, settling };
   }
   var cap = (text) => text.length > LABEL_MAX ? text.slice(0, LABEL_MAX) : text;
+  function inPlainPagerPage(el) {
+    for (let page = el.closest("[data-page-index]"); page; page = page.parentElement?.closest("[data-page-index]") ?? null) {
+      const root = page.parentElement?.closest("[data-current-page][data-page-count][data-orientation]");
+      if (root && !root.parentElement?.closest("[data-current-page][data-page-count]")?.matches(SUB_NAVIGATION_PAGER)) return true;
+    }
+    return false;
+  }
   function readLabel(doc, win) {
-    const main = lastShown(doc.querySelectorAll('main, [role="main"]'), win);
+    const candidates = (root, selector) => Array.from(root.querySelectorAll(selector)).filter((el) => !inPlainPagerPage(el));
+    const main = lastShown(candidates(doc, 'main, [role="main"]'), win);
     const named = main?.getAttribute("aria-label")?.trim();
     if (named) return cap(named);
-    const heading = lastShown((main ?? doc).querySelectorAll('h1, [role="heading"][aria-level="1"]'), win);
+    const heading = lastShown(candidates(main ?? doc, 'h1, [role="heading"][aria-level="1"]'), win);
     const text = heading?.textContent?.replace(/\s+/g, " ").trim();
     return text ? cap(text) : null;
   }
