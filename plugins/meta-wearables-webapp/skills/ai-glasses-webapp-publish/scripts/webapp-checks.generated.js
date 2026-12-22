@@ -13,14 +13,14 @@
  *   936443c3dda12be3 scripts/build-public-checks.mjs
  *   a03d9b39032e0875 src/page/audioProbe.ts
  *   666a25d94973bf30 src/page/audioProbeMain.js
- *   13a5c527009f2c0c src/page/backNavigation.ts
+ *   543dbb2743b89222 src/page/backNavigation.ts
  *   9726667c7d07e906 src/page/dpadInteraction.ts
  *   6fd15fa6800ee8a2 src/page/orientationProbe.ts
  *   237824ecad9ad120 src/page/orientationProbeMain.js
  *   4499602200e2a07d src/page/qaChecks.ts
  *   52915c6c2a717531 src/page/screenState.ts
  *   41fb2c68671f30b3 src/page/types.ts
- * Body sha256 (everything after this comment): 42ee8abe6a0c64f5
+ * Body sha256 (everything after this comment): 2fbddbf465fd2fe2
  */
 "use strict";
 (() => {
@@ -290,6 +290,8 @@
   };
   var FIX = "Give each deeper screen a URL and push a same-origin history entry when the app moves to it (the app router, the Navigation API or history.pushState()), and restore the previous screen on popstate. Between sibling screens at the same level (eg. tabs), replace the current entry instead (history.replaceState()): the glasses keep at most 5 history entries per app. On the glasses, Back calls history.back() only when navigation.canGoBack; with no entry to go back to, it opens the system menu.";
   var REPLACE_NOTE = "use replace only between sibling screens at the same level";
+  var GLASSES_HISTORY_ENTRIES = 5;
+  var DEPTH_FIX = "Keep each path Back can retrace at most 5 screens deep, and move between sibling screens at the same level (eg. tabs) with history.replaceState(). On the glasses, a history.pushState() with 5 entries already listed replaces the current entry instead, so Back from the next screen skips one.";
   var FOCUS_FIX = "When the app restores the previous screen on popstate, restore focus too: move it to the control that opened the screen Back left, or to the screen's first focusable control, and keep that element visible. The D-pad moves from wherever focus is, so focus left on <body> or on a hidden element strands it.";
   function checkBackNavigation({ first, second, afterBack, sibling = false, pagers }) {
     const result2 = (pass, detail, advisory = false, fix = FIX) => ({
@@ -343,10 +345,19 @@
       const where = !focus.onElement ? "on <body>, so the D-pad has nothing selected" : `on ${focus.element}, which is hidden`;
       return result2(false, `Back returned to the app (${afterBack.url}) but left focus ${where}`, false, FOCUS_FIX);
     }
-    return result2(
-      true,
-      `moving to the new screen added a history entry, and Back stayed in the app (${afterBack.url})${focus ? ` with focus on ${focus.element}` : "; focus after Back was not read"}`
-    );
+    const stayed = `Back stayed in the app (${afterBack.url})${focus ? ` with focus on ${focus.element}` : "; focus after Back was not read"}`;
+    const behind = second.sameOriginBack ?? 0;
+    if (behind > GLASSES_HISTORY_ENTRIES - 1) {
+      return {
+        ...result2(
+          true,
+          `moving to the new screen pushed a history entry with ${behind} same-origin entries behind it, and ${stayed}. On the glasses, a history.pushState() with ${GLASSES_HISTORY_ENTRIES} entries already listed replaces the current entry with the new one instead, so Back from the new screen skips the previous one`,
+          true
+        ),
+        fixGuidance: DEPTH_FIX
+      };
+    }
+    return result2(true, `moving to the new screen added a history entry, and ${stayed}`);
   }
   var FOCUS_LANDINGS = '[contenteditable]:not([contenteditable="false"]),iframe,summary,area[href],video[controls],audio[controls]';
   function imageForArea(area) {
