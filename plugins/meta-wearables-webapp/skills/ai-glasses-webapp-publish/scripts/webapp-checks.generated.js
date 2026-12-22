@@ -13,14 +13,14 @@
  *   936443c3dda12be3 scripts/build-public-checks.mjs
  *   a03d9b39032e0875 src/page/audioProbe.ts
  *   666a25d94973bf30 src/page/audioProbeMain.js
- *   543dbb2743b89222 src/page/backNavigation.ts
+ *   10d615200def6c15 src/page/backNavigation.ts
  *   9726667c7d07e906 src/page/dpadInteraction.ts
  *   6fd15fa6800ee8a2 src/page/orientationProbe.ts
  *   237824ecad9ad120 src/page/orientationProbeMain.js
  *   4499602200e2a07d src/page/qaChecks.ts
  *   52915c6c2a717531 src/page/screenState.ts
  *   41fb2c68671f30b3 src/page/types.ts
- * Body sha256 (everything after this comment): 2fbddbf465fd2fe2
+ * Body sha256 (everything after this comment): 593247f2c062c13b
  */
 "use strict";
 (() => {
@@ -293,6 +293,14 @@
   var GLASSES_HISTORY_ENTRIES = 5;
   var DEPTH_FIX = "Keep each path Back can retrace at most 5 screens deep, and move between sibling screens at the same level (eg. tabs) with history.replaceState(). On the glasses, a history.pushState() with 5 entries already listed replaces the current entry instead, so Back from the next screen skips one.";
   var FOCUS_FIX = "When the app restores the previous screen on popstate, restore focus too: move it to the control that opened the screen Back left, or to the screen's first focusable control, and keep that element visible. The D-pad moves from wherever focus is, so focus left on <body> or on a hidden element strands it.";
+  var labelWords = (label) => label.replace(/(?:^\p{M}+|[^\p{L}\p{M}]\p{M}*)+/gu, " ").trim();
+  function otherScreenAfterBack(before, after) {
+    if (screenChange(before, after) !== "screen") return false;
+    if (before.source !== "url" || after.source !== "url" || before.href == null || before.href !== after.href) return true;
+    const label = (state2) => state2.key.slice(`url:${state2.href}|`.length);
+    const [a, b] = [labelWords(label(before)), labelWords(label(after))];
+    return a || b ? a !== b : true;
+  }
   function checkBackNavigation({ first, second, afterBack, sibling = false, pagers }) {
     const result2 = (pass, detail, advisory = false, fix = FIX) => ({
       id: "back-navigation",
@@ -339,6 +347,10 @@
     }
     if (leftApp) {
       return result2(false, "Back from the second screen left the app");
+    }
+    const settled = (state2) => !!state2 && !state2.settling;
+    if (settled(first.screen) && settled(afterBack.screen) && otherScreenAfterBack(first.screen, afterBack.screen)) {
+      return result2(false, `Back went back in history and stayed in the app (${afterBack.url}), but the app still shows another screen than the one before the change, so it does not restore the previous screen on popstate`);
     }
     const focus = afterBack.focus;
     if (focus && !(focus.onElement && focus.visible)) {
@@ -400,7 +412,8 @@
   }
   function readNavigationSnapshot(win = window) {
     const focus = readFocus(win);
-    return { ...readEntries(win), ...focus ? { focus } : {} };
+    const screen = win.document ? readScreenState(win) : void 0;
+    return { ...readEntries(win), ...focus ? { focus } : {}, ...screen ? { screen } : {} };
   }
   function readEntries(win) {
     const url = win.location.href;
