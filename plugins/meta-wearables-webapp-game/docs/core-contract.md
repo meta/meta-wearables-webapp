@@ -23,7 +23,7 @@ actually needs that area:
 
 ## 1. The display is additive — black is transparent
 
-600x600dp, 30fps, additive waveguide: emitted light **adds** to the real world. `#000000` emits
+600dp wide (the height an app gets varies by device), 30fps, additive waveguide: emitted light **adds** to the real world. `#000000` emits
 nothing and is therefore fully **transparent**; `#FFFFFF` is maximum brightness.
 
 The one rule people get wrong: the **page background** must be `#000000` (so the wearer sees
@@ -48,10 +48,14 @@ trip — so a filled one shows up in those two numbers.
 | Primary text / icons | `#FFFFFF` |
 | Secondary / muted text | `#E4E6EB` / `#B0B3B8` |
 
+The viewport defaults to `width=device-width, initial-scale=1`. Don't assume the page is 600 tall:
+the height an app gets varies by device. A game that needs a fixed-size stage (eg. a fixed-aspect
+canvas) may declare `width=600, height=600` instead; `validate` accepts both.
+
 Required in `src/index.html`:
 
 ```html
-<meta name="viewport" content="width=600, height=600, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="<brief, game-specific description>">
 <!-- Without this the device will not route D-pad / EMG input to the page. Keep it verbatim. -->
 <meta name="mrbd-web-app-capable" content="yes">
@@ -275,7 +279,7 @@ npm run typecheck && npm test && npm run build && npm run validate
 ```
 
 `validate` runs seven dependency-free scanners: no DOM input handlers, all text localized, no
-runtime network asset loads, no raw `console.*`, the display shell (600x600 viewport, the
+runtime network asset loads, no raw `console.*`, the display shell (the viewport, the
 `mrbd-web-app-capable` meta, black page background, >= 16px text, no leftover scaffold
 placeholders), the layer boundaries in §5 (only `src/models.ts` imports `three`; only
 `src/main.ts`, `src/hud/`, and `src/log.ts` touch the DOM; no game code touches Web Audio), and a

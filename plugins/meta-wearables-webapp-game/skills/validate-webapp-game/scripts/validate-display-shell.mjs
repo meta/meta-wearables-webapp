@@ -10,7 +10,7 @@
 /**
  * Validate the display shell of a webapp game.
  *
- * Checks the mechanically decidable items from the create skill's Step 9 checklist: the 600x600
+ * Checks the mechanically decidable items from the create skill's Step 9 checklist: the
  * viewport, the `mrbd-web-app-capable` meta tag, a pure-black page background, a >= 16px HUD
  * text floor, a game-specific `<meta name="description">`, and that no scaffold placeholder
  * tokens survived. See docs/display-guidelines.md.
@@ -74,7 +74,7 @@ if (violations.length > 0) {
   }
   process.stderr.write('\nFAIL — fix these (see docs/display-guidelines.md).\n');
 } else {
-  process.stderr.write('\nPASS — display shell matches the 600x600 additive-display rules.\n');
+  process.stderr.write('\nPASS — display shell matches the additive-display rules.\n');
 }
 
 if (ambiguous.length > 0) {

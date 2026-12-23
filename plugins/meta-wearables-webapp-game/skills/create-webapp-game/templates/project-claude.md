@@ -6,7 +6,7 @@ doc in [`docs/design.md`](docs/design.md).
 ## What this is
 
 A **webapp game** for Meta Display Glasses (also runs in a desktop browser for
-development). The glasses have a 600x600 additive waveguide display — pure black is
+development). The glasses have an additive waveguide display, 600 wide (the game draws a 600x600 stage) — pure black is
 transparent, only bright pixels show — and EMG Neural Band + Captouch D-pad input.
 
 ## Platform & framework knowledge
@@ -207,7 +207,7 @@ it runs 60×/second. To read device logs on a laptop, add the backend with the
 
 ## Display & performance budgets
 
-Keep within: 600x600 viewport, black page background (transparent on device), dark gray only on
+Keep within: a 600x600 stage centered in a `width=device-width` page, black page background (transparent on device), dark gray only on
 bounded surfaces (cards, panels, modals) and no background fill behind the always-on HUD, HUD
 text >= 16px, 30 fps, JS < 500 KB gzipped, runtime memory < 128 MB. Stop the loop/animations when
 idle.

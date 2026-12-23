@@ -8,7 +8,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
-    <meta name="viewport" content="width=600, height=600, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- Replace with a brief, game-specific description of what this game is. -->
     <meta name="description" content="A webapp game for Meta Display Glasses." />
     <!-- Identifies the page as a Meta Display Glasses (MRBD) webapp so the device routes
@@ -27,9 +27,10 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <!-- The 600x600 stage. On the device the viewport IS 600x600; on desktop we center a
-         fixed 600x600 stage so the framing matches the glasses. Everything (canvas + DOM
-         HUD overlay) lives inside #game-root so nothing escapes the 600x600 bounds. -->
+    <!-- The 600x600 stage, centered in the page. The glasses display is 600 wide, but the
+         height an app gets varies by device, so the stage never assumes it fills the page.
+         Everything (canvas + DOM HUD overlay) lives inside #game-root so nothing escapes the
+         600x600 bounds. -->
     <div id="game-root">
       <!-- Three.js renders the game world (2D or 3D) into this WebGL canvas. -->
       <canvas id="game-canvas" width="600" height="600"></canvas>

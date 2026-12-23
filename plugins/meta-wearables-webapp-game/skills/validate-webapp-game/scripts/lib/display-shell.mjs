@@ -16,7 +16,8 @@
  * 12px HUD would pass a distracted review.
  *
  * The rules (see docs/display-guidelines.md):
- *   - the viewport is 600x600 (the device's fixed display size);
+ *   - the viewport is width=device-width, initial-scale=1, or a fixed width=600, height=600
+ *     for a game that needs a fixed-size stage;
  *   - `<meta name="mrbd-web-app-capable" content="yes">` is present, or the device never routes
  *     D-pad / EMG input to the page;
  *   - the `<meta name="generator">` attribution marker is present and well formed, so a released
@@ -45,7 +46,7 @@ import path from 'node:path';
 
 /** Minimum legible HUD text size on the waveguide display, in px. */
 export const MIN_FONT_PX = 16;
-/** The device's fixed display size. */
+/** The fixed stage size a game may declare in its viewport instead of device-width. */
 export const DISPLAY_SIZE = 600;
 
 /**
@@ -125,16 +126,20 @@ export function scanHtml(text, relPath) {
 
   const viewport = text.match(/<meta\s+name=["']viewport["']\s+content=["']([^"']*)["']/i);
   if (!viewport) {
-    violations.push({ file, line: 0, reason: 'no <meta name="viewport"> — the 600x600 display size must be declared' });
+    violations.push({ file, line: 0, reason: 'no <meta name="viewport"> — declare width=device-width, initial-scale=1' });
   } else {
     const content = viewport[1];
+    const deviceWidth =
+      /(?<![\w-])width\s*=\s*device-width(?![\w-])/i.test(content) &&
+      /(?<![\w-])initial-scale\s*=\s*1(?:\.0+)?(?![\w.])/i.test(content);
     const width = content.match(/width\s*=\s*(\d+)/i);
     const height = content.match(/height\s*=\s*(\d+)/i);
-    if (!width || Number(width[1]) !== DISPLAY_SIZE || !height || Number(height[1]) !== DISPLAY_SIZE) {
+    const fixed = !!width && Number(width[1]) === DISPLAY_SIZE && !!height && Number(height[1]) === DISPLAY_SIZE;
+    if (!deviceWidth && !fixed) {
       violations.push({
         file,
         line: 0,
-        reason: `viewport must be width=${DISPLAY_SIZE}, height=${DISPLAY_SIZE} (got "${content}")`,
+        reason: `viewport must be width=device-width, initial-scale=1, or a fixed width=${DISPLAY_SIZE}, height=${DISPLAY_SIZE} (got "${content}")`,
       });
     }
   }

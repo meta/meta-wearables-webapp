@@ -1,6 +1,6 @@
 # Display Guidelines — Meta Display Glasses
 
-Guidelines for building web apps on the Meta Display Glasses 600x600dp additive waveguide display.
+Guidelines for building web apps on the Meta Display Glasses additive waveguide display (600dp wide; the height an app gets varies by device).
 
 ## Rendering APIs
 
@@ -16,7 +16,7 @@ The glasses WebView supports three rendering approaches:
 
 | Property | Value |
 |----------|-------|
-| Viewport | 600 x 600dp |
+| Viewport | 600dp wide (`width=device-width`); height varies by device |
 | Display type | Additive waveguide — light adds to the real world |
 | Black (#000000) | Fully transparent — invisible on display |
 | White (#FFFFFF) | Maximum brightness — most visible |
@@ -33,8 +33,13 @@ However, `#000000` must **never** be used on UI surfaces that need to be visible
 | Page background (`body`) | `#000000` | Transparent — real world shows through |
 | UI surfaces (cards, headers, nav) | `#0a0a0f` – `#1C1E21` | Faintly visible, reads as opaque on the see-through canvas |
 
+Default to `width=device-width, initial-scale=1` and size the page from the space it gets. Don't
+assume the page is 600 tall: the height an app gets varies by device. A game that needs a
+fixed-size stage (eg. a fixed-aspect canvas) may declare `width=600, height=600` instead and
+center its stage in the page.
+
 ```html
-<meta name="viewport" content="width=600, height=600, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Brief, app-specific description of what the app does -->
 <meta name="description" content="...">
 <!-- Identifies the page as a Meta Display Glasses (MRBD) compatible webapp -->
@@ -43,8 +48,8 @@ However, `#000000` must **never** be used on UI surfaces that need to be visible
 
 ```css
 html, body {
-  width: 600px;
-  height: 600px;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
   background: #000000; /* transparent on additive display — real world shows through */
 }
@@ -66,9 +71,9 @@ Use `mix-blend-mode: plus-lighter` on containers (not content) to create elevati
 
 | Property | Value |
 |----------|-------|
-| Display canvas | 600 x 600dp |
+| Display canvas | 600dp wide; height varies by device (a game draws a 600 x 600dp stage) |
 | Safe margin | 8dp all sides (24dp for full-screen experiences) |
-| Safe content area | 584 x 584dp (standard) |
+| Safe content area | 584dp wide (standard); the full height minus the same margins |
 | Header | 24dp from top, 64dp tall |
 | Button height | 88dp fixed |
 
@@ -76,8 +81,8 @@ Always apply the 8dp safe margin. Interactive elements at the screen edge get cl
 
 ```css
 .app-root {
-  width: 600px;
-  height: 600px;
+  width: 100%;
+  height: 100%;
   padding: 8px;
   box-sizing: border-box;
 }

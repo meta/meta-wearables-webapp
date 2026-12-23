@@ -55,7 +55,7 @@ A scaffolded game already ships a precaching service worker; see [`offline-cachi
 
 ## Checklist
 
-- [ ] Viewport is `width=600, height=600` with `overflow: hidden`
+- [ ] Viewport is `width=device-width, initial-scale=1` (or a fixed `width=600, height=600` stage) with `overflow: hidden`
 - [ ] Page background is `#000000` (transparent on additive display — real world shows through)
 - [ ] UI surfaces (cards, headers, nav) use dark grays, not `#000000` (they must remain visible)
 - [ ] Light/bright text and UI elements

@@ -334,7 +334,7 @@ in one calibration run, both runs that got this far claimed more screens than th
 boxes that carry text overlap. (Drop the overflow filter — the `b.x<0||…` line — to see every
 laid-out box when you need to check the overlap by hand. Keep the `b.w>0` one.)
 
-`validate` already enforces the 600x600 viewport and a >=16px HUD font, but it reads the CSS — it
+`validate` already enforces the viewport and a >=16px HUD font, but it reads the CSS — it
 cannot see a label that overflows its container once a real score is in it, or two elements that
 collide only at four digits. This is the check for that.
 

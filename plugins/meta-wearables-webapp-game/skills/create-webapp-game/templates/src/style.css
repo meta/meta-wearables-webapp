@@ -24,7 +24,7 @@ body {
    */
 }
 
-/* Center a fixed 600x600 stage on desktop; on the device the viewport already is 600x600. */
+/* Center the fixed 600x600 stage: on desktop, and on glasses that give the page more than 600 of height. */
 body {
   display: flex;
   align-items: center;

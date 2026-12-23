@@ -136,7 +136,7 @@ in a game scaffolded before it existed.
 
 ## Display & performance constraints
 
-The scaffold respects the Meta Display Glasses guidelines in this plugin's `docs/`: 600x600 viewport, black page background (transparent on the additive
+The scaffold respects the Meta Display Glasses guidelines in this plugin's `docs/`: a `width=device-width` viewport with a centered 600x600 stage, black page background (transparent on the additive
 display), dark gray on bounded surfaces, HUD text >= 16px, 30 fps, JS < 500 KB gzipped,
 runtime memory < 128 MB. That an always-on HUD takes no fill at all — not even the dark gray
 a card may use — is this plugin's own carve-out, in

@@ -73,7 +73,8 @@ the `?logview` overlay, the remote sink, secret redaction, and the rate limit. A
 a violation. There are no ambiguous cases for this check.
 
 **5. Display-shell rule** (`${CLAUDE_PLUGIN_ROOT}/docs/display-guidelines.md`): the page shell must
-match the device's fixed display. The viewport is `width=600, height=600`;
+fit the device's display. The viewport is `width=device-width, initial-scale=1`, or a fixed
+`width=600, height=600` for a game that needs a fixed-size stage;
 `<meta name="mrbd-web-app-capable" content="yes">` is present (without it the device never routes
 D-pad / EMG input to the page); the page background is pure black (on an additive waveguide a
 non-black background glows over the real world); HUD text is `>= 16px`; the
@@ -239,7 +240,7 @@ Report a single **PASS/FAIL** across **all seven** checks:
     '@/log'`, then `log.info(...)` / `log.warn(...)` / `log.error(...)` at the appropriate level
     (and `log.child('scope')` to tag a subsystem). See `${CLAUDE_PLUGIN_ROOT}/docs/logging.md`.
   - *Display-shell violation* → fix the page shell in `src/index.html` / `src/style.css`: restore
-    the `width=600, height=600` viewport and the `mrbd-web-app-capable` meta, set the page
+    the viewport (`width=device-width, initial-scale=1`, or a fixed `width=600, height=600`) and the `mrbd-web-app-capable` meta, set the page
     background to pure black (bounded surfaces — cards, panels, modals — dark gray rather than
     black; the always-on HUD unfilled, as text over the page), raise any HUD text to
     `>= 16px`, write a game-specific `<meta name="description">`, and replace any surviving

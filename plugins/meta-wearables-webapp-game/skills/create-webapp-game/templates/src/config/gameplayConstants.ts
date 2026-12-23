@@ -8,7 +8,7 @@
  * add here are tunables: leave `as const` off them.
  */
 
-/** Fixed 600x600 Meta Display Glasses canvas. Device fact, not a tunable. */
+/** Fixed 600x600 game stage, centered in the page (the display's height varies by device). Not a tunable. */
 export const DISPLAY = {
   width: 600,
   height: 600,

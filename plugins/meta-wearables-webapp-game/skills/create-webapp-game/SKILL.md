@@ -381,7 +381,7 @@ npm run typecheck && npm test && npm run build && npm run validate
 ```
 
 That already proves: no DOM input handlers, all text localized, no runtime network loads, no raw
-`console.*`, the 600x600 viewport, the `mrbd-web-app-capable` meta, a black page background, HUD
+`console.*`, the viewport, the `mrbd-web-app-capable` meta, a black page background, HUD
 text >= 16px, a game-specific `<meta name="description">`, an intact `<meta name="generator">`
 attribution marker, no surviving placeholder tokens, and
 that gameplay imports neither `three`, the DOM, nor the Web Audio API. Don't re-verify any of
