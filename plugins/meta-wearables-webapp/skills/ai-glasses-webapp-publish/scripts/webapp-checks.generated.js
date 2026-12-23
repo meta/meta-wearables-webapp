@@ -17,10 +17,10 @@
  *   9726667c7d07e906 src/page/dpadInteraction.ts
  *   6fd15fa6800ee8a2 src/page/orientationProbe.ts
  *   237824ecad9ad120 src/page/orientationProbeMain.js
- *   4499602200e2a07d src/page/qaChecks.ts
+ *   6af0d12907fc73a6 src/page/qaChecks.ts
  *   52915c6c2a717531 src/page/screenState.ts
  *   41fb2c68671f30b3 src/page/types.ts
- * Body sha256 (everything after this comment): 593247f2c062c13b
+ * Body sha256 (everything after this comment): e8f01252a186bb6a
  */
 "use strict";
 (() => {
@@ -594,13 +594,15 @@
     const vpContent = vp?.getAttribute("content") ?? "";
     const vpFixed600 = /width\s*=\s*600(?!\d)/i.test(vpContent) && /height\s*=\s*600(?!\d)/i.test(vpContent);
     const vpDeviceWidth = /(?<![\w-])width\s*=\s*device-width(?![\w-])/i.test(vpContent) && /(?<![\w-])initial-scale\s*=\s*1(?:\.0+)?(?![\w.])/i.test(vpContent);
+    const vpFixedOnly = vpFixed600 && !vpDeviceWidth;
     results.push({
       id: "viewport-600",
       blocking: true,
-      label: "Viewport meta is 600\xD7600 or device-width",
+      label: "Viewport meta uses width=device-width",
       pass: vpFixed600 || vpDeviceWidth,
-      detail: vp ? vpContent : "no viewport meta tag",
-      fixGuidance: "Add or update the document head to include exactly one viewport meta tag whose content declares either width=device-width and initial-scale=1 (the form Meta's UI Toolkit requires) or width=600 and height=600. Remove conflicting viewport tags, and confirm the rendered app fills the 600\xD7600 display without relying on the desktop browser viewport."
+      ...vpFixedOnly ? { warning: true } : {},
+      detail: !vp ? "no viewport meta tag" : vpFixedOnly ? `${vpContent}: prefer width=device-width, initial-scale=1, as the public docs require` : vpContent,
+      fixGuidance: "Add or update the document head to include exactly one viewport meta tag whose content declares width=device-width and initial-scale=1 (the form Meta's UI Toolkit and the public docs require). Remove conflicting viewport tags, and confirm the rendered app fills the glasses display at its real size without relying on the desktop browser viewport."
     });
     const icons = Array.from(
       document.querySelectorAll(
