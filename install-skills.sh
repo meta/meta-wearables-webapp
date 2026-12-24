@@ -41,7 +41,10 @@ download_archive() {
   if [ -z "${TEMP_DIR:-}" ]; then
     TEMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/meta-wearables-webapp.XXXXXX")"
     EXTRACT_DIR="${TEMP_DIR}/${ARCHIVE_DIR}"
-    curl -sL "$ARCHIVE_URL" | tar xz -C "$TEMP_DIR" 2>/dev/null
+    if ! curl -fsSL "$ARCHIVE_URL" | tar xz -C "$TEMP_DIR"; then
+      echo "Error: Failed to download $ARCHIVE_URL" >&2
+      return 1
+    fi
   fi
 }
 
